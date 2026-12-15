@@ -2,11 +2,14 @@
 
 ## すべての更新履歴
 
+### [2026/12/15] v0.14.4
+
+- TauriのWindows・Linux版とPHP版Androidのアプリアイコンを深緑の猫に変更。Androidの通知用小アイコンは変更しない。VPS版AndroidとIced版の更新は行わない。
+
 ### [2026/12/15] v0.14.3
 
 - READMEのダウンロード欄にPHP版Android v0.14.1のAPKを追加し、VPS版との導入手順を区別。
 - AndroidのVPS版の更新を終了し、今後のスマートフォン版はPHP版とする方針をREADMEに追記。
-- Tauri版とAndroid版のアプリアイコンを深緑の猫に変更。Androidの通知用小アイコンは変更しない。
 
 ### [2026/11/28] v0.14.3
 

@@ -15,7 +15,7 @@
 
 - Windows：インストーラー（`Setup.exe`）またはポータブル版（`win.zip`）
 - Ubuntu：DEB（`amd64.deb`）またはAppImage。今回のAppImageとIced Linux版はglibc 2.43以上が必要です。
-- Android（PHP版）：[v0.14.1の署名付きAPK](https://github.com/sakots/sureneco/releases/download/v0.14.1/sureneco_v0.14.1_php_android.apk)。通知にntfyは不要です。「スレネコ PHP」の「設定」→「端末の通知」から登録してください。
+- Android（PHP版）：[v0.14.4の署名付きAPK](https://github.com/sakots/sureneco/releases/download/v0.14.4/sureneco_v0.14.4_php_android.apk)。通知にntfyは不要です。「スレネコ PHP」の「設定」→「端末の通知」から登録してください。
 
 **AndroidのVPS版は更新を終了しました。今後のスマートフォン版はPHP版です。** PHP版はVPS版とは別アプリで、設定は引き継がれません。
 
@@ -63,11 +63,14 @@ Androidの少人数・招待制ベータは[実施方法](docs/android-beta.md)�
 
 ## 更新履歴
 
+### [2026/12/15] v0.14.4
+
+- TauriのWindows・Linux版とPHP版Androidのアプリアイコンを深緑の猫に変更。
+
 ### [2026/12/15] v0.14.3
 
 - ダウンロード欄にPHP版AndroidのAPKを追加。
 - AndroidのVPS版の更新を終了し、今後はPHP版を案内する方針を追記。
-- Tauri版とAndroid版のアプリアイコンを深緑の猫に変更。
 
 ### [2026/11/28] v0.14.3
 
