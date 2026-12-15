@@ -67,6 +67,7 @@ Androidの少人数・招待制ベータは[実施方法](docs/android-beta.md)�
 
 - ダウンロード欄にPHP版AndroidのAPKを追加。
 - AndroidのVPS版の更新を終了し、今後はPHP版を案内する方針を追記。
+- Tauri版とAndroid版のアプリアイコンを深緑の猫に変更。
 
 ### [2026/11/28] v0.14.3
 
