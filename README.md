@@ -15,8 +15,9 @@
 
 - Windows：インストーラー（`Setup.exe`）またはポータブル版（`win.zip`）
 - Ubuntu：DEB（`amd64.deb`）またはAppImage。今回のAppImageとIced Linux版はglibc 2.43以上が必要です。
-- Android（VPS版）：ARM64向け署名付きAPK（手動導入用）。[導入・署名の注意](docs/android.md)を確認してください。AABはローカル保管のみで、GitHubには添付しません。GitHub公開とGoogle Play公開は別です。
-- Android（PHP版）：[v0.14.1の署名付きAPK](https://github.com/sakots/sureneco/releases/download/v0.14.1/sureneco_v0.14.1_php_android.apk)。VPS版とは別アプリで、通知にntfyは不要です。「スレネコ PHP」の「設定」→「端末の通知」から登録してください。
+- Android（PHP版）：[v0.14.1の署名付きAPK](https://github.com/sakots/sureneco/releases/download/v0.14.1/sureneco_v0.14.1_php_android.apk)。通知にntfyは不要です。「スレネコ PHP」の「設定」→「端末の通知」から登録してください。
+
+**AndroidのVPS版は更新を終了しました。今後のスマートフォン版はPHP版です。** PHP版はVPS版とは別アプリで、設定は引き継がれません。
 
 Tauri版のWindowsではWebView2が必要です。インストーラーは必要に応じて導入します。Electron版から切り替える場合は[移行手順](docs/usage.md#electron版からの切り替え)を確認してください。
 
@@ -31,7 +32,7 @@ Tauri版のWindowsではWebView2が必要です。インストーラーは必要
    新しいスレッドが候補一覧に追加された場合は、トグルがオフでもスレッド名を通知します（起動時の既存一覧は通知しません）。
 3. 募集のルームIDをクリックしてコピーするか、「雀魂を起動」でコピーしてゲームを開きます。
 
-Android（VPS版）のバックグラウンド通知では、**「通知を有効にする」を押す前に**、ntfyの「設定」→「一般」→「デフォルトのサーバー」を **`https://push.oekakibbs.moe`** に変更して保存してください。通知先はntfyのデフォルトサーバーに自動作成されるため、ユーザー管理の接続先だけを設定しても代わりにはなりません。その後、通知を有効にし、発行されたユーザー名・パスワードをntfyの同じサーバーへ設定します。
+既存のAndroid（VPS版）を引き続き使う場合、バックグラウンド通知では、**「通知を有効にする」を押す前に**、ntfyの「設定」→「一般」→「デフォルトのサーバー」を **`https://push.oekakibbs.moe`** に変更して保存してください。通知先はntfyのデフォルトサーバーに自動作成されるため、ユーザー管理の接続先だけを設定しても代わりにはなりません。その後、通知を有効にし、発行されたユーザー名・パスワードをntfyの同じサーバーへ設定します。
 
 レス数が1000を超えたスレッドは自動的に監視を解除し、画面にスレッド名と停止理由を表示します。1000レスちょうどでは監視を継続します。
 
@@ -65,6 +66,7 @@ Androidの少人数・招待制ベータは[実施方法](docs/android-beta.md)�
 ### [2026/12/15] v0.14.3
 
 - ダウンロード欄にPHP版AndroidのAPKを追加。
+- AndroidのVPS版の更新を終了し、今後はPHP版を案内する方針を追記。
 
 ### [2026/11/28] v0.14.3
 
