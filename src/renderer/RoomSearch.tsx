@@ -30,7 +30,8 @@ export function RoomSearch({
           aria-controls="room-search-content"
           onClick={onToggle}
         >
-          部屋番号で元レスを検索
+          部屋番号で元レスを検索{" "}
+          <span aria-hidden="true">{open ? "▼" : "▶"}</span>
         </button>
       </h3>
       <div id="room-search-content" hidden={!open}>

@@ -1364,7 +1364,7 @@ impl App {
     }
 
     fn room_search<'a>(&'a self, snapshot: &'a Snapshot, available: bool) -> Element<'a, Message> {
-        let indicator = if self.room_search_open { "−" } else { "+" };
+        let indicator = if self.room_search_open { "▼" } else { "▶" };
         let heading = button(
             row![
                 label("部屋番号で元レスを検索").size(16).width(Length::Fill),

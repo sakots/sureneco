@@ -91,7 +91,7 @@ internal class RoomSearchPanel(
     private fun showExpandedState() {
         val label = "部屋番号で元レスを検索"
         val state = if (expanded) "開いています" else "閉じています"
-        title.text = "$label ${if (expanded) "▾" else "▸"}"
+        title.text = "$label ${if (expanded) "▼" else "▶"}"
         if (Build.VERSION.SDK_INT >= 30) {
             title.contentDescription = label
             title.stateDescription = state
