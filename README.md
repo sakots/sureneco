@@ -15,15 +15,15 @@
 
 - Windows：インストーラー（`Setup.exe`）またはポータブル版（`win.zip`）
 - Ubuntu：DEB（`amd64.deb`）またはAppImage。今回のAppImageとIced Linux版はglibc 2.43以上が必要です。
-- Android（PHP版）：[v1.0.0の署名付きAPK](https://github.com/sakots/sureneco/releases/download/v1.0.0/sureneco_v1.0.0_php_android.apk)。通知にntfyは不要です。「スレネコ PHP」の「設定」→「端末の通知」から登録してください。
+- Android（PHP版）：[v1.0.1の署名付きAPK](https://github.com/sakots/sureneco/releases/download/v1.0.1/sureneco_v1.0.1_php_android.apk)。通知にntfyは不要です。「スレネコ PHP」の「設定」→「端末の通知」から登録してください。
 
 **AndroidのVPS版は更新を終了しました。PHP版への乗り換えをおすすめします。** PHP版は別アプリです。上のAPKをインストールし、端末の通知を登録して、監視したいスレッドを選び直してください。PHP版で通知を受け取れることを確認したら、VPS版の通知を停止すると二重通知を防げます。
 
 Tauri版のWindowsではWebView2が必要です。インストーラーは必要に応じて導入します。Electron版から切り替える場合は[移行手順](docs/usage.md#electron版からの切り替え)を確認してください。
 
-### Icedテスト版 v1.0.0
+### Icedテスト版 v1.0.1
 
-同じ[リリースページ](https://github.com/sakots/sureneco/releases/tag/v1.0.0)に、WebViewを使わないRust／Iced版も配布します。Windows x64 ZIPとLinux x64 tar.gzは、名前が`sureneco-iced_`で始まるものを選んでください。設定はIced専用で、自動更新はありません。旧Iced版を終了してから差し替えてください。[起動方法・Linux依存関係・検証上の制約](trials/iced/README.md)を確認してください。
+同じ[リリースページ](https://github.com/sakots/sureneco/releases/tag/v1.0.1)に、WebViewを使わないRust／Iced版も配布します。Windows x64 ZIPとLinux x64 tar.gzは、名前が`sureneco-iced_`で始まるものを選んでください。設定はIced専用で、自動更新はありません。旧Iced版を終了してから差し替えてください。[起動方法・Linux依存関係・検証上の制約](trials/iced/README.md)を確認してください。
 
 ## 使い方
 
@@ -66,12 +66,15 @@ Androidの少人数・招待制ベータは[実施方法](docs/android-beta.md)�
 
 ## 更新履歴
 
-### [2026/12/19] v1.0.0
+### [2026/12/19] v1.0.1
 
 - LinuxのTauri版で、ウィンドウを移動・リサイズしたときにも位置とサイズを保存するよう修正。
 - 元レス検索欄を見出しで開閉できるようにし、起動時の開閉状態を設定する項目を追加。
 - 元レス検索の見出しに三角形を表示し、開閉状態を分かりやすく変更。
 - 元レス検索のボタンを部屋番号入力欄の右に配置。
+
+### [2026/12/19] v1.0.0
+
 - 友人戦の締めレスの既定値に「爆破」を追加。「5分後爆破」などの予告は引き続き指定時刻に締める。
 - 旧Electron版からの移行計画を整理。切り替え手順は「使い方」に掲載。
 
