@@ -7,6 +7,7 @@ import { MobilePushPanel } from "./MobilePushPanel";
 import { AutostartPanel } from "./AutostartPanel";
 import { UpdatePanel } from "./UpdatePanel";
 import { ThemeToggle } from "./ThemeToggle";
+import { RoomSearch } from "./RoomSearch";
 import {
   DismissibleMessage,
   DismissibleMessageList,
@@ -360,6 +361,14 @@ export function App({ api }: { api: Api }) {
                 </div>
                 <span className="badge">募集中 {recent}</span>
               </div>
+              {!api.mobile && (
+                <RoomSearch
+                  api={api}
+                  snapshot={snapshot}
+                  act={act}
+                  busy={busy}
+                />
+              )}
               {snapshot.recruitments.map((item) => {
                 const active =
                   !item.closed && isRecent(item, snapshot.settings, Date.now());

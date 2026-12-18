@@ -1,3 +1,5 @@
+import type { RoomSearchResult } from "./room-search";
+
 export interface Settings {
   update_sec: number;
   thread_update_sec: number;
@@ -94,6 +96,7 @@ export interface Api {
   chooseConfigDirectory(): Promise<string | null>;
   changeConfigDirectory(path: string): Promise<string>;
   openThread(id: string, post?: number): Promise<void>;
+  searchRoomPosts(threadId: string, room: string): Promise<RoomSearchResult>;
   copyRoomId(id: string): Promise<void>;
   launchMahjongSoul(id: string): Promise<void>;
   subscribe(callback: (snapshot: Snapshot) => void): () => void;

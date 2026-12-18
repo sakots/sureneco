@@ -363,6 +363,7 @@ async fn request(
         "default_config_directory",
         "set_config_directory",
         "open_thread",
+        "search_room_posts",
         "copy_room_id",
         "launch",
     ]

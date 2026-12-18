@@ -64,6 +64,8 @@ export const api: Api = {
   changeConfigDirectory: (path) =>
     request<string>("set_config_directory", { path }),
   openThread: (id, post) => request("open_thread", { id, post }),
+  searchRoomPosts: (threadId, room) =>
+    request("search_room_posts", { threadId, room }),
   copyRoomId: (id) => request("copy_room_id", { id }),
   launchMahjongSoul: (id) => request("launch", { id }),
   subscribe: (callback) => subscribe<Snapshot>("state", callback),

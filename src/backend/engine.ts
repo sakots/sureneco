@@ -2,6 +2,7 @@ import { Monitor } from "../core/monitor";
 import { boardUrl, defaults, threadUrl, validThreadId } from "../core/settings";
 import { loadState } from "../core/state";
 import { normalizeRoomId } from "../core/room-id";
+import { searchRoomPosts } from "../core/room-search";
 import type { Settings } from "../core/types";
 
 declare const nativeFetch: (url: string) => string;
@@ -22,6 +23,11 @@ Object.assign(globalThis, {
 let monitor: Monitor;
 let state: ReturnType<typeof loadState>;
 
+async function fetchDat(url: string, id: unknown) {
+  if (!validThreadId(id)) throw new Error("スレッド番号が不正です。");
+  return nativeFetch(`${boardUrl(url)}dat/${id}.dat`);
+}
+
 export function init(
   text: string | null = null,
   notificationAvailable: boolean,
@@ -39,10 +45,7 @@ export function init(
     state,
     {
       subject: async (url) => nativeFetch(`${boardUrl(url)}subject.txt`),
-      dat: async (url, id) => {
-        if (!validThreadId(id)) throw new Error("スレッド番号が不正です。");
-        return nativeFetch(`${boardUrl(url)}dat/${id}.dat`);
-      },
+      dat: fetchDat,
     },
     async (next) => nativeSave(JSON.stringify(next)),
     (event) => {
@@ -96,6 +99,15 @@ export async function request(text: string): Promise<string> {
     case "open_thread":
       result = threadUrl(state.settings.url, payload.id, payload.post);
       break;
+    case "search_room_posts": {
+      const { url } = state.settings;
+      const id: unknown = payload.threadId;
+      if (!validThreadId(id)) throw new Error("スレッド番号が不正です。");
+      result = await searchRoomPosts(url, id, payload.room, (target) =>
+        fetchDat(url, target),
+      );
+      break;
+    }
     case "copy_room_id":
       result = normalizeRoomId(payload.id);
       break;

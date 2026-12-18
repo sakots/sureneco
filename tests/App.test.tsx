@@ -70,6 +70,10 @@ function setup(
     chooseConfigDirectory: vi.fn(async () => null),
     changeConfigDirectory: vi.fn(async (path: string) => path),
     openThread: vi.fn(async () => {}),
+    searchRoomPosts: vi.fn<Api["searchRoomPosts"]>(async () => ({
+      matches: [],
+      previous: "searched",
+    })),
     copyRoomId: vi.fn(async () => {}),
     launchMahjongSoul: vi.fn(async () => {}),
     subscribe: vi.fn(() => () => {}),
@@ -77,6 +81,22 @@ function setup(
   render(<App api={api} />);
   return api;
 }
+
+it("前スレの検索結果から該当する元レスを開ける", async () => {
+  const api = setup();
+  vi.mocked(api.searchRoomPosts).mockResolvedValue({
+    previous: "searched",
+    matches: [{ threadId: "1791034501", number: 42, body: "3人半荘 13589" }],
+  });
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole("button", { name: /^友人戦募集/ }));
+  await user.type(screen.getByLabelText("部屋番号"), "13589");
+  await user.click(screen.getByRole("button", { name: "検索" }));
+  await user.click(
+    await screen.findByRole("button", { name: "前スレのレス #42を開く" }),
+  );
+  expect(api.openThread).toHaveBeenCalledWith("1791034501", 42);
+});
 
 it("本文指定の締切を表示し、その時刻ちょうどで起動を無効にする", async () => {
   vi.useFakeTimers();

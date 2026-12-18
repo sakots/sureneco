@@ -24,6 +24,10 @@ function createApi(): Api {
     chooseConfigDirectory: vi.fn(async () => null),
     changeConfigDirectory: vi.fn(async (path: string) => path),
     openThread: vi.fn(async () => {}),
+    searchRoomPosts: vi.fn<Api["searchRoomPosts"]>(async () => ({
+      matches: [],
+      previous: "searched",
+    })),
     copyRoomId: vi.fn(async () => {}),
     launchMahjongSoul: vi.fn(async () => {}),
     subscribe: vi.fn(() => () => {}),
