@@ -11,7 +11,7 @@ final class MonitorIo
     private const OUTPUT_MAX_BYTES = 4 * 1024 * 1024;
     private const STDERR_MAX_BYTES = 64 * 1024;
 
-    public static function fetch(string $resource): string
+    public static function fetch(string $resource, int $timeoutMs = 15000): string
     {
         if (preg_match('~\A(?:subject\.txt|dat/[0-9]{9,11}\.dat)\z~', $resource) !== 1) {
             throw new SafeFailure('invalid_resource');
@@ -31,8 +31,8 @@ final class MonitorIo
                 CURLOPT_FOLLOWLOCATION => false,
                 CURLOPT_SSL_VERIFYPEER => true,
                 CURLOPT_SSL_VERIFYHOST => 2,
-                CURLOPT_TIMEOUT_MS => 15000,
-                CURLOPT_CONNECTTIMEOUT_MS => 15000,
+                CURLOPT_TIMEOUT_MS => $timeoutMs,
+                CURLOPT_CONNECTTIMEOUT_MS => $timeoutMs,
                 CURLOPT_NOSIGNAL => true,
                 CURLOPT_USERAGENT => 'sureneco/php-monitor',
                 CURLOPT_HTTPHEADER => ['Accept: text/plain', 'Accept-Encoding: identity'],

@@ -27,13 +27,17 @@ final class SelectionEndpoint
         if ($authorization === null || preg_match('/\A(?i:Bearer) ([a-f0-9]{64})\z/', $authorization, $match) !== 1) {
             return [401, ['error' => 'unauthorized']];
         }
-        $id = $enabled = $settings = null;
+        $id = $enabled = $settings = $room = null;
         if ($method === 'POST') {
             if (!$isJson) {
                 return [415, ['error' => 'unsupported_media_type']];
             }
             $change = strlen($body) <= self::MAX_BODY_BYTES ? json_decode($body, true, 4) : null;
-            if (is_array($change) && count($change) === 1 && is_array($change['settings'] ?? null)) {
+            if (is_array($change) && count($change) === 3 && ($change['action'] ?? null) === 'search_room_posts'
+                && is_string($change['id'] ?? null) && is_string($change['room'] ?? null)) {
+                $id = $change['id'];
+                $room = $change['room'];
+            } elseif (is_array($change) && count($change) === 1 && is_array($change['settings'] ?? null)) {
                 $settings = $change['settings'];
             } elseif (is_array($change) && count($change) === 2 && is_string($change['id'] ?? null)
                 && preg_match('/\A[0-9]{9,11}\z/', $change['id']) === 1 && is_bool($change['enabled'] ?? null)) {
@@ -45,7 +49,9 @@ final class SelectionEndpoint
         }
 
         try {
-            return [200, $monitor->threadSelection($match[1], $id, $enabled, $settings)];
+            return [200, $room === null
+                ? $monitor->threadSelection($match[1], $id, $enabled, $settings)
+                : $monitor->threadRoomSearch($match[1], $id, $room)];
         } catch (SafeFailure $error) {
             return match ($error->reason) {
                 'selection_unauthorized' => [401, ['error' => 'unauthorized']],

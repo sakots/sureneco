@@ -16,6 +16,10 @@ internal data class TrialRecruitment(
     val postedAt: Long,
     val expiresAt: Long,
 )
+internal data class TrialRoomPost(val threadId: String, val number: Int, val body: String)
+internal data class TrialRoomSearchResult(val matches: List<TrialRoomPost>, val previous: Previous) {
+    enum class Previous { SEARCHED, UNLINKED, UNAVAILABLE }
+}
 internal data class MonitoringSettings(val threadRefreshSec: Int, val filter: String, val deadlineRegex: String) {
     companion object {
         val refreshRange = 60..86_400
@@ -81,6 +85,27 @@ internal object SelectionClient {
         val snapshot = parseSnapshot(request(bearer, body.toString()))
         if (snapshot.settings != settings) throw IOException()
         return snapshot
+    }
+
+    fun searchRoomPosts(bearer: String, id: String, room: String): TrialRoomSearchResult {
+        val body = JSONObject().put("action", "search_room_posts").put("id", id).put("room", room)
+        val document = request(bearer, body.toString())
+        val previous = when (document.get("previous")) {
+            "searched" -> TrialRoomSearchResult.Previous.SEARCHED
+            "unlinked" -> TrialRoomSearchResult.Previous.UNLINKED
+            "unavailable" -> TrialRoomSearchResult.Previous.UNAVAILABLE
+            else -> throw IOException()
+        }
+        val matches = document.getJSONArray("matches")
+        val posts = List(matches.length()) { index ->
+            val post = matches.getJSONObject(index)
+            TrialRoomPost(
+                post.getThreadId("threadId"),
+                (post.get("number") as? Int)?.takeIf { it > 0 } ?: throw IOException(),
+                post.get("body") as? String ?: throw IOException(),
+            )
+        }
+        return TrialRoomSearchResult(posts, previous)
     }
 
     fun beginRegistration(registrationToken: String, bearer: String): String {

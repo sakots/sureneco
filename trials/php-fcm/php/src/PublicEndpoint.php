@@ -67,6 +67,10 @@ final class PublicEndpoint
                     return [200, $service->selection($match[1], settings: (array) $request->settings)];
                 }
             }
+            if ($fields === 3 && $action === 'search_room_posts'
+                && is_string($request->id ?? null) && is_string($request->room ?? null)) {
+                return [200, $service->searchRoomPosts($match[1], $request->id, $request->room)];
+            }
             if ($fields === 2 && is_string($request->id ?? null) && preg_match('/\A[0-9]{9,11}\z/', $request->id) === 1
                 && is_bool($request->enabled ?? null)) {
                 return [200, $service->selection($match[1], $request->id, $request->enabled)];

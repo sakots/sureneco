@@ -106,6 +106,18 @@ try {
     $service->tick();
     $check($fetches === ['subject.txt'], 'Candidate fetch shared across devices in one cycle');
     $check(count($call($service, null, $a)[1]['threads']) === 4, 'Candidates available after cron');
+    $search = ['action' => 'search_room_posts', 'id' => $ids[3], 'room' => '12345'];
+    $beforeSearch = count($fetches);
+    $check($call($service, $search)[0] === 401 && $call($service, $search, $c)[0] === 401
+        && count($fetches) === $beforeSearch, 'Search does not fetch on an unauthenticated or unregistered request');
+    $resource = "dat/$ids[3].dat";
+    $savedDat = $files[$resource];
+    $files[$resource] = $line("前スレ https://egg.5ch.io/test/read.cgi/other/$ids[2]/") . "\n" . $line('記録 12345') . "\n";
+    $check($call($service, $search, $b) === [200, [
+        'matches' => [['threadId' => $ids[3], 'number' => 2, 'body' => '記録 12345']], 'previous' => 'unlinked',
+    ]] && array_slice($fetches, $beforeSearch) === [$resource],
+        'A candidate can be searched without enabling monitoring, and an off-board link is never fetched');
+    $files[$resource] = $savedDat;
     $check($call($service, ['action' => 'delete', 'bearer' => $a], $b)[0] === 400, 'Actions do not accept a target bearer');
     $customSettings = ['thread_refresh_sec' => 60, 'recruitment_filter' => 'regex',
         'recruitment_deadline_regex' => '\u9000店'];

@@ -72,6 +72,7 @@ internal class TrialDashboard(
     private val settingsReload = reloadButton()
     private val threads = ui.column()
     private val recruitments = ui.column()
+    private val roomSearch = RoomSearchPanel(activity, ui, session, restored, ::openThread)
     private val threadAvailability = availability()
     private val recruitmentAvailability = availability()
     private val recruitmentTotal = ui.badge("募集中 —", emphasized = true)
@@ -129,6 +130,7 @@ internal class TrialDashboard(
         ui.add(pages[Page.THREADS.ordinal], threads, 12)
         ui.add(pages[Page.THREADS.ordinal], threadAvailability.root)
         ui.add(pages[Page.RECRUITMENTS.ordinal], section("友人戦募集", "監視開始後に見つかった募集を表示します。", recruitmentReload), 12)
+        ui.add(pages[Page.RECRUITMENTS.ordinal], roomSearch.view, 8)
         val totalRow = ui.row().apply { addView(recruitmentTotal) }
         ui.add(pages[Page.RECRUITMENTS.ordinal], totalRow, 8)
         ui.add(pages[Page.RECRUITMENTS.ordinal], recruitments, 8)
@@ -342,6 +344,7 @@ internal class TrialDashboard(
         if (snapshot?.threads != previous?.threads) renderThreads(snapshot?.threads)
         if (snapshot?.recruitments != previous?.recruitments || snapshot?.threads != previous?.threads) renderRecruitments(snapshot)
         if (snapshot?.settings != previous?.settings) renderSettings(snapshot?.settings, previous?.settings)
+        roomSearch.render(snapshot)
         displayed = snapshot
         val enabled = snapshot?.threads?.count { it.enabled } ?: 0
         statusDot.isActivated = enabled > 0 && snapshot?.serverEnabled != false
@@ -525,6 +528,7 @@ internal class TrialDashboard(
     private fun select(target: Page) {
         if (target == page) return
         positions[page.ordinal] = pendingScroll ?: scroll.scrollY
+        if (page == Page.RECRUITMENTS) roomSearch.dismissKeyboard()
         if (page == Page.SETTINGS) {
             activity.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(seconds.windowToken, 0)
             seconds.clearFocus()
@@ -570,6 +574,7 @@ internal class TrialDashboard(
         positions[page.ordinal] = pendingScroll ?: scroll.scrollY
         out.putInt("dashboard.page", page.ordinal)
         out.putIntArray("dashboard.scroll", positions)
+        roomSearch.saveState(out)
         val settings = displayed?.settings ?: return
         val draft = draft()
         if (!draft.matches(settings)) {

@@ -180,6 +180,12 @@ final class PublicService
             $this->monitor($device['slot'])->deviceSelection($id, $enabled, $settings));
     }
 
+    public function searchRoomPosts(#[\SensitiveParameter] string $bearer, string $id, string $room): array
+    {
+        return $this->withDevice($bearer, fn (array $device): array =>
+            $this->monitor($device['slot'], new RecruitmentMonitor($this->fetch))->deviceRoomSearch($id, $room));
+    }
+
     public function setEnabled(#[\SensitiveParameter] string $bearer, bool $enabled): array
     {
         return $this->withDevice($bearer, function (array $device) use ($enabled): array {

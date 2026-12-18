@@ -184,11 +184,22 @@ final class PersistentMonitor
         ?bool $enabled = null,
         ?array $settings = null,
     ): array {
+        $this->authorizeSelection($token);
+        return $this->selection($id, $enabled, $settings);
+    }
+
+    public function threadRoomSearch(#[\SensitiveParameter] string $token, string $id, string $room): array
+    {
+        $this->authorizeSelection($token);
+        return $this->roomSearch($id, $room);
+    }
+
+    private function authorizeSelection(#[\SensitiveParameter] string $token): void
+    {
         $expected = $this->selectionToken() ?? throw new SafeFailure('selection_unavailable');
         if (!hash_equals($expected, $token)) {
             throw new SafeFailure('selection_unauthorized');
         }
-        return $this->selection($id, $enabled, $settings);
     }
 
     /** The public service calls this only while holding the authenticated device slot. */
@@ -198,6 +209,30 @@ final class PersistentMonitor
             throw new SafeFailure('selection_unavailable');
         }
         return $this->selection($id, $enabled, $settings);
+    }
+
+    /** The public service calls this only while holding the authenticated device slot. */
+    public function deviceRoomSearch(string $id, string $room): array
+    {
+        if (!$this->publicDevice) {
+            throw new SafeFailure('selection_unavailable');
+        }
+        return $this->roomSearch($id, $room);
+    }
+
+    private function roomSearch(string $id, string $room): array
+    {
+        if (!self::validId($id)) {
+            throw new SafeFailure('invalid_request');
+        }
+        $runtime = $this->runtime();
+        if (!isset($runtime['selected'])) {
+            throw new SafeFailure('selection_unavailable');
+        }
+        if (!in_array($id, array_column($runtime['candidates'], 'id'), true)) {
+            throw new SafeFailure('unknown_thread');
+        }
+        return $this->monitor->searchRoomPosts($id, $room);
     }
 
     private function selection(?string $id, ?bool $enabled, ?array $settings): array

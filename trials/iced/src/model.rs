@@ -16,11 +16,39 @@ pub struct Snapshot {
     pub notification_available: bool,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct Thread {
     pub id: String,
     pub title: String,
     pub count: u64,
+}
+
+impl std::fmt::Display for Thread {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(&self.title)
+    }
+}
+
+#[derive(Debug, Deserialize)]
+pub struct RoomSearchResult {
+    pub matches: Vec<RoomSearchMatch>,
+    pub previous: PreviousThreadSearch,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RoomSearchMatch {
+    pub thread_id: String,
+    pub number: u64,
+    pub body: String,
+}
+
+#[derive(Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum PreviousThreadSearch {
+    Searched,
+    Unlinked,
+    Unavailable,
 }
 
 #[derive(Debug, Deserialize)]

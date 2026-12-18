@@ -1,4 +1,8 @@
-use crate::{config_storage::Storage, model::Snapshot, notifications};
+use crate::{
+    config_storage::Storage,
+    model::{RoomSearchResult, Snapshot},
+    notifications,
+};
 use serde_json::{json, Value};
 use std::{
     cell::RefCell,
@@ -23,6 +27,7 @@ pub enum Command {
     Copy { id: String, post: u64 },
     Launch(String),
     Open { id: String, post: Option<u64> },
+    SearchRoomPosts { thread_id: String, room: String },
     Stop,
 }
 
@@ -41,6 +46,7 @@ pub enum Event {
         settings_saved: bool,
         result: Result<String, String>,
     },
+    RoomSearchCompleted(Result<RoomSearchResult, String>),
     Fatal(String),
     Error(String),
 }
@@ -182,6 +188,12 @@ fn run(
             Ok(Command::Stop) | Err(RecvTimeoutError::Disconnected) => break,
             Err(RecvTimeoutError::Timeout) if shutting_down => break,
             Err(RecvTimeoutError::Timeout) => continue,
+            Ok(Command::SearchRoomPosts { thread_id, room }) => {
+                let _ = events.send(Event::Busy(true));
+                let result = search_room_posts(&engine, thread_id, room);
+                let _ = events.send(Event::RoomSearchCompleted(result));
+                let _ = events.send(Event::Busy(false));
+            }
             Ok(command) => {
                 let settings_saved = matches!(&command, Command::Settings(_));
                 let reschedule = matches!(
@@ -210,6 +222,18 @@ fn schedule(engine: &Engine, events: &mpsc::Sender<Event>) -> Instant {
     let at = Instant::now() + Duration::from_secs(seconds);
     let _ = events.send(Event::Scheduled { at, seconds });
     at
+}
+
+fn search_room_posts(
+    engine: &Engine,
+    thread_id: String,
+    room: String,
+) -> Result<RoomSearchResult, String> {
+    let response = engine.request(
+        "search_room_posts",
+        json!({"threadId": thread_id, "room": room}),
+    )?;
+    serde_json::from_value(response).map_err(|error| format!("元レス検索の応答が不正です: {error}"))
 }
 
 fn execute(
@@ -263,7 +287,7 @@ fn execute(
             open::that(url).map_err(|error| format!("スレッドを開けません: {error}"))?;
             Ok("スレッドをブラウザーで開きました。".into())
         }
-        Command::Stop => Err("バックエンドは終了処理中です。".into()),
+        Command::SearchRoomPosts { .. } | Command::Stop => unreachable!(),
     }
 }
 
@@ -309,6 +333,59 @@ mod tests {
         .unwrap();
         drop(events);
         receiver_events.into_iter().collect()
+    }
+
+    #[test]
+    fn room_search_preserves_current_matches_when_previous_thread_fails() {
+        use crate::model::PreviousThreadSearch;
+
+        let directory = tempfile::tempdir().unwrap();
+        let _base_lock = single_instance::acquire(directory.path()).unwrap().unwrap();
+        let storage = Storage::load(directory.path().to_path_buf())
+            .unwrap()
+            .unwrap();
+        let (commands, receiver) = mpsc::sync_channel(2);
+        commands
+            .send(Command::SearchRoomPosts {
+                thread_id: "1790000003".into(),
+                room: " １３５８９ ".into(),
+            })
+            .unwrap();
+        commands.send(Command::Stop).unwrap();
+        let (events, results) = mpsc::channel();
+        run(
+            storage,
+            receiver,
+            &events,
+            &AtomicBool::new(true),
+            |url| match url.as_str() {
+                "https://egg.5ch.io/mj/dat/1790000003.dat" => Ok(concat!(
+                    "name<><>date<>前スレ https://egg.5ch.io/test/read.cgi/mj/1790000002/<>title\n",
+                    "name<><>date<>誰でも歓迎 13589<>\n",
+                )
+                .into()),
+                "https://egg.5ch.io/mj/dat/1790000002.dat" => Err("HTTP 404".into()),
+                _ => panic!("unexpected request: {url}"),
+            },
+            || (false, String::new()),
+        )
+        .unwrap();
+        drop(events);
+        let result = results
+            .into_iter()
+            .find_map(|event| match event {
+                Event::RoomSearchCompleted(result) => Some(result.unwrap()),
+                _ => None,
+            })
+            .expect("no room search completion");
+        assert_eq!(result.previous, PreviousThreadSearch::Unavailable);
+        let [post] = result.matches.as_slice() else {
+            panic!("expected one current-thread match");
+        };
+        assert_eq!(
+            (post.thread_id.as_str(), post.number, post.body.as_str()),
+            ("1790000003", 2, "誰でも歓迎 13589")
+        );
     }
 
     #[test]

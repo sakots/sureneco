@@ -10,6 +10,7 @@ use PDO;
 final class RecruitmentMonitor
 {
     private const MAX_HISTORY = 200;
+    private const SEARCH_FETCH_TIMEOUT_MS = 5000;
     private readonly Closure $fetch;
 
     public function __construct(?Closure $fetch = null)
@@ -21,6 +22,33 @@ final class RecruitmentMonitor
     {
         $text = ($this->fetch)('subject.txt');
         return MonitorIo::detect(['operation' => 'list', 'text' => $text, 'now' => $now ?? self::now()]);
+    }
+
+    public function searchRoomPosts(string $threadId, string $room): array
+    {
+        if (preg_match('/\A[0-9０-９]{5}\z/u', $room) !== 1) {
+            throw new SafeFailure('invalid_request');
+        }
+        // Each DAT is fetched and parsed independently so a failed previous DAT cannot discard current matches.
+        $search = function (string $id, bool $findPrevious) use ($room): array {
+            return MonitorIo::detect([
+                'operation' => 'search_room_posts', 'threadId' => $id, 'room' => $room,
+                'text' => ($this->fetch)("dat/$id.dat", self::SEARCH_FETCH_TIMEOUT_MS),
+                'findPrevious' => $findPrevious,
+            ]);
+        };
+        $current = $search($threadId, true);
+        $previous = $current['previousThreadId'];
+        if ($previous === null) {
+            return ['matches' => $current['matches'], 'previous' => 'unlinked'];
+        }
+
+        try {
+            $older = $search($previous, false);
+        } catch (\Throwable) {
+            return ['matches' => $current['matches'], 'previous' => 'unavailable'];
+        }
+        return ['matches' => [...$current['matches'], ...$older['matches']], 'previous' => 'searched'];
     }
 
     public function scan(string $threadId, string $path, string $filter = 'regex', ?int $now = null,

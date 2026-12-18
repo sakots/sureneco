@@ -15,10 +15,13 @@ mod window_state;
 mod worker;
 
 use iced::{
-    widget::{button, column, container, horizontal_rule, row, scrollable, text, toggler},
+    widget::{
+        button, column, container, horizontal_rule, pick_list, row, scrollable, text, text_input,
+        toggler,
+    },
     Element, Font, Length, Subscription, Task,
 };
-use model::Snapshot;
+use model::{PreviousThreadSearch, RoomSearchResult, Snapshot, Thread};
 use std::{
     collections::VecDeque,
     path::PathBuf,
@@ -116,6 +119,9 @@ enum Message {
     Watch(String, bool),
     Open(String, Option<u64>),
     Copy(String, u64),
+    RoomSearchThread(String),
+    RoomSearchInput(String),
+    SearchRoomPosts,
     Launch {
         id: String,
         thread_id: String,
@@ -175,6 +181,9 @@ struct App {
     restoring_maximized: bool,
     window_action: Option<WindowAction>,
     page: Page,
+    room_search_thread: Option<String>,
+    room_search_input: String,
+    room_search_result: Option<RoomSearchResult>,
     show_details: bool,
     busy: bool,
     pending: bool,
@@ -250,6 +259,9 @@ impl App {
             restoring_maximized: geometry.maximized,
             window_action: None,
             page: Page::Threads,
+            room_search_thread: None,
+            room_search_input: String::new(),
+            room_search_result: None,
             show_details: false,
             busy: !failed,
             pending: false,
@@ -331,6 +343,18 @@ impl App {
                         .snapshot
                         .as_ref()
                         .is_none_or(|previous| previous.settings != snapshot.settings);
+                    let current = self
+                        .current_search_thread(&snapshot)
+                        .map(|thread| &thread.id);
+                    if current != self.room_search_thread.as_ref() {
+                        self.room_search_thread = current.cloned();
+                        self.room_search_result = None;
+                    }
+                    if self.snapshot.as_ref().is_some_and(|previous| {
+                        previous.settings["url"] != snapshot.settings["url"]
+                    }) {
+                        self.room_search_result = None;
+                    }
                     self.snapshot = Some(snapshot);
                     if settings_changed {
                         if let Some(snapshot) = &self.snapshot {
@@ -364,6 +388,13 @@ impl App {
                             }
                         }
                         Err(error) => self.error(error),
+                    }
+                }
+                Ok(Event::RoomSearchCompleted(result)) => {
+                    self.pending = false;
+                    match result {
+                        Ok(result) => self.room_search_result = Some(result),
+                        Err(error) => self.error(format!("元レス検索: {error}")),
                     }
                 }
                 Ok(Event::Fatal(error)) => {
@@ -691,6 +722,29 @@ impl App {
             Message::Watch(id, enabled) => self.dispatch(Command::Watch { id, enabled }),
             Message::Open(id, post) => self.dispatch(Command::Open { id, post }),
             Message::Copy(id, post) => self.dispatch(Command::Copy { id, post }),
+            Message::RoomSearchThread(id) => {
+                if self.available() && self.room_search_thread.as_ref() != Some(&id) {
+                    self.room_search_thread = Some(id);
+                    self.room_search_result = None;
+                }
+            }
+            Message::RoomSearchInput(value) => {
+                if self.available() && self.room_search_input != value {
+                    self.room_search_input = value;
+                    self.room_search_result = None;
+                }
+            }
+            Message::SearchRoomPosts => {
+                if self.available() && !self.room_search_input.trim().is_empty() {
+                    if let Some(thread_id) = self.room_search_thread.clone() {
+                        self.room_search_result = None;
+                        self.dispatch(Command::SearchRoomPosts {
+                            thread_id,
+                            room: self.room_search_input.clone(),
+                        });
+                    }
+                }
+            }
             Message::Launch {
                 id,
                 thread_id,
@@ -1268,13 +1322,106 @@ impl App {
         .into()
     }
 
+    fn current_search_thread<'a>(&self, snapshot: &'a Snapshot) -> Option<&'a Thread> {
+        snapshot
+            .threads
+            .iter()
+            .find(|thread| self.room_search_thread.as_ref() == Some(&thread.id))
+            .or_else(|| snapshot.threads.first())
+    }
+
+    fn room_search<'a>(&'a self, snapshot: &'a Snapshot, available: bool) -> Element<'a, Message> {
+        let current = self.current_search_thread(snapshot);
+        let can_search = available && current.is_some();
+        let can_submit = can_search && !self.room_search_input.trim().is_empty();
+        let selector: Element<'_, Message> = if can_search {
+            pick_list(snapshot.threads.as_slice(), current, |thread: Thread| {
+                Message::RoomSearchThread(thread.id)
+            })
+            .width(Length::Fill)
+            .into()
+        } else {
+            label(current.map_or("候補スレッドなし", |thread| thread.title.as_str()))
+                .size(14)
+                .into()
+        };
+        let mut input = text_input("部屋番号", &self.room_search_input)
+            .size(14)
+            .padding(8)
+            .style(appearance::input);
+        if can_search {
+            input = input.on_input(Message::RoomSearchInput);
+        }
+        if can_submit {
+            input = input.on_submit(Message::SearchRoomPosts);
+        }
+        let mut search = column![
+            label("部屋番号で元レスを検索").size(16),
+            label("現行スレッド").size(13),
+            selector,
+            row![
+                input,
+                button(label("検索").size(13))
+                    .padding([6, 12])
+                    .style(appearance::primary)
+                    .on_press_maybe(can_submit.then_some(Message::SearchRoomPosts)),
+            ]
+            .align_y(iced::Alignment::Center)
+            .spacing(8),
+        ]
+        .spacing(8);
+
+        if let Some(result) = &self.room_search_result {
+            let warning = match result.previous {
+                PreviousThreadSearch::Searched => None,
+                PreviousThreadSearch::Unlinked => {
+                    Some("前スレのリンクが見つからなかったため、現行スレのみ検索しました。")
+                }
+                PreviousThreadSearch::Unavailable => {
+                    Some("前スレを取得できなかったため、現行スレのみ検索しました。")
+                }
+            };
+            if let Some(warning) = warning {
+                search = search.push(label(warning).size(13));
+            }
+            if result.matches.is_empty() {
+                search = search.push(label("該当するレスはありません。").size(13));
+            }
+            for post in &result.matches {
+                let source = if self.room_search_thread.as_ref() == Some(&post.thread_id) {
+                    "現行スレ"
+                } else {
+                    "前スレ"
+                };
+                search = search
+                    .push(horizontal_rule(1))
+                    .push(label(&post.body).size(14).width(Length::Fill))
+                    .push(
+                        button(label(format!("{source}のレス #{}を開く ↗", post.number)).size(13))
+                            .padding(0)
+                            .style(button::text)
+                            .on_press_maybe(
+                                available.then(|| {
+                                    Message::Open(post.thread_id.clone(), Some(post.number))
+                                }),
+                            ),
+                    );
+            }
+        }
+        container(search)
+            .padding([10, 14])
+            .width(Length::Fill)
+            .style(appearance::panel)
+            .into()
+    }
+
     fn recruitments_page<'a>(
-        &self,
+        &'a self,
         snapshot: &'a Snapshot,
         available: bool,
         now: u64,
     ) -> Element<'a, Message> {
-        let mut cards = column![].spacing(8);
+        let mut cards = column![self.room_search(snapshot, available)].spacing(8);
         let emphasis = recruitment_emphasis(snapshot);
         if snapshot.recruitments.is_empty() {
             cards = cards.push(

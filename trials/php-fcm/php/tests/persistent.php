@@ -278,6 +278,41 @@ try {
         'settings' => ['thread_refresh_sec' => 300, 'recruitment_filter' => 'loose',
             'recruitment_deadline_regex' => 'まで|(?:で|に)?\s*(?:締(?:め)?(?:切(?:り|る)?)?|〆(?:切り?)?|しめきり|爆破|ちんぽ)']];
     $assert($request('GET', $authorization) === [200, $initial], 'Snapshot legacy runtime without needing network');
+    $searchBody = static fn (string $thread, string $room = '０1２34'): string =>
+        json_encode(['action' => 'search_room_posts', 'id' => $thread, 'room' => $room], JSON_THROW_ON_ERROR);
+    $beforeSearch = count($fetches);
+    $assert($request('POST', null, $searchBody($id)) === $unauthorized
+        && $request('POST', 'Bearer ' . str_repeat('0', 64), $searchBody($id)) === $unauthorized
+        && $request('POST', $authorization, $searchBody($nextId)) === [404, ['error' => 'unknown_thread']]
+        && $request('POST', $authorization, $searchBody($id, '012345')) === $invalid
+        && count($fetches) === $beforeSearch, 'Unauthorized, non-candidate and invalid searches do not fetch');
+
+    $prior = (string) ((int) $id - 1);
+    $unrelated = (string) ((int) $id - 2);
+    $savedDat = $dat[$id];
+    $preface = "前スレ<br> https://egg.5ch.io/other/$unrelated/ https://egg.5ch.io/test/read.cgi/mj/$nextId/";
+    $dat[$id] = [$line("$preface https://old.5ch.net/test/read.cgi/mj/$prior/l50"),
+        $line('&gt;&gt;０１２３４ 101234'), $line('記録 <b>０１２３４</b>'), $line('部屋 01234')];
+    $dat[$prior] = [$line("前スレ https://egg.5ch.io/test/read.cgi/mj/$unrelated/"), $line('前回 01234')];
+    $currentMatches = [
+        ['threadId' => $id, 'number' => 4, 'body' => '部屋 01234'],
+        ['threadId' => $id, 'number' => 3, 'body' => '記録 ０１２３４'],
+    ];
+    $assert($request('POST', $authorization, $searchBody($id)) === [200, [
+        'matches' => [...$currentMatches, ['threadId' => $prior, 'number' => 2, 'body' => '前回 01234']],
+        'previous' => 'searched',
+    ]] && array_slice($fetches, $beforeSearch) === ["dat/$id.dat", "dat/$prior.dat"],
+        'Search literal room IDs in only the candidate and its linked same-board previous DAT');
+    $broken[$prior] = true;
+    $assert($request('POST', $authorization, $searchBody($id)) === [200, [
+        'matches' => $currentMatches, 'previous' => 'unavailable',
+    ]], 'A malformed previous DAT keeps original current post matches');
+    $broken[$id] = true;
+    $beforeSearch = count($fetches);
+    $assert($request('POST', $authorization, $searchBody($id)) === $unavailable
+        && array_slice($fetches, $beforeSearch) === ["dat/$id.dat"], 'A malformed current DAT cannot yield a successful search');
+    unset($broken[$id], $broken[$prior], $dat[$prior]);
+    $dat[$id] = $savedDat;
     $settings = static fn (mixed $seconds, mixed $filter, ?string $bearer): array => $request('POST', $bearer,
         json_encode(['settings' => ['thread_refresh_sec' => $seconds, 'recruitment_filter' => $filter]], JSON_THROW_ON_ERROR));
     foreach ([[59, 'regex'], [86401, 'loose'], [60.5, 'regex'], ['60', 'regex'], [60, 'REGEX'], [60, null]] as [$seconds, $filter]) {
