@@ -55,7 +55,6 @@ Tauriデスクトップ版・Iced版・PHP版Androidでは、スレッドを選�
 - [開発](docs/development.md)：構成、環境構築、起動とチェック
 - [配布物の作成](docs/packaging.md)：Windows / Linuxビルド、署名、SSH先でのビルドと取得
 - [仕様と変更管理](docs/specification.md)：機能別仕様、OpenSpecの手順、検証
-- [Tauri移行時の構成](docs/tauri-migration.md)：技術選択と移行時の記録
 
 Android版「スレネコチェッカー」は[開発と配布準備](docs/android.md)に現在の対応状況、[Windowsからの実機デバッグ](docs/android.md#windowsからandroid実機をデバッグする)にAPK転送・インストール・ログ取得・WebView調査の手順を記載しています。
 
@@ -68,6 +67,7 @@ Androidの少人数・招待制ベータは[実施方法](docs/android-beta.md)�
 ### [2026/12/19] v1.0.0
 
 - 友人戦の締めレスの既定値に「爆破」を追加。「5分後爆破」などの予告は引き続き指定時刻に締める。
+- 旧Electron版からの移行計画を整理。切り替え手順は「使い方」に掲載。
 
 ### [2026/12/19] v0.15.1
 
