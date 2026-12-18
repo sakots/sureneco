@@ -68,6 +68,7 @@ function setup(
     getConfigDirectory: vi.fn(async () => "/config/current"),
     getDefaultConfigDirectory: vi.fn(async () => "/config/default"),
     chooseConfigDirectory: vi.fn(async () => null),
+    chooseLauncherPath: vi.fn<Api["chooseLauncherPath"]>(async () => null),
     changeConfigDirectory: vi.fn(async (path: string) => path),
     openThread: vi.fn(async () => {}),
     searchRoomPosts: vi.fn<Api["searchRoomPosts"]>(async () => ({
@@ -146,6 +147,34 @@ it("設定した初期状態は一時的に開いても次回起動で保持す�
   ).toBeTruthy();
   expect(screen.queryByRole("textbox", { name: "部屋番号" })).toBeNull();
 });
+
+it.each(["application", "browser"])(
+  "起動方法 %s でファイル選択を下書きに反映する",
+  async (mode) => {
+    const api = setup();
+    vi.mocked(api.chooseLauncherPath).mockResolvedValueOnce(
+      "/opt/Mahjong Soul/app",
+    );
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "設定" }));
+    await user.selectOptions(screen.getByLabelText("起動方法"), mode);
+    const picker = screen.getByRole("button", { name: "実行ファイルを選択" });
+    await user.click(picker);
+    const input =
+      screen.getByLabelText<HTMLInputElement>("実行ファイルのフルパス");
+    expect(input.value).toBe("/opt/Mahjong Soul/app");
+    expect(api.saveSettings).not.toHaveBeenCalled();
+    await user.click(picker);
+    expect(input.value).toBe("/opt/Mahjong Soul/app");
+    await user.click(screen.getByRole("button", { name: "設定を保存" }));
+    expect(api.saveSettings).toHaveBeenCalledWith(
+      expect.objectContaining({
+        launcher_mode: mode,
+        launcher_path: input.value,
+      }),
+    );
+  },
+);
 
 it("前スレの検索結果から該当する元レスを開ける", async () => {
   const api = setup();
