@@ -15,15 +15,15 @@
 
 - Windows：インストーラー（`Setup.exe`）またはポータブル版（`win.zip`）
 - Ubuntu：DEB（`amd64.deb`）またはAppImage。今回のAppImageとIced Linux版はglibc 2.43以上が必要です。
-- Android（PHP版）：[v0.14.4の署名付きAPK](https://github.com/sakots/sureneco/releases/download/v0.14.4/sureneco_v0.14.4_php_android.apk)。通知にntfyは不要です。「スレネコ PHP」の「設定」→「端末の通知」から登録してください。
+- Android（PHP版）：[v0.15.0の署名付きAPK](https://github.com/sakots/sureneco/releases/download/v0.15.0/sureneco_v0.15.0_php_android.apk)。通知にntfyは不要です。「スレネコ PHP」の「設定」→「端末の通知」から登録してください。
 
 **AndroidのVPS版は更新を終了しました。今後のスマートフォン版はPHP版です。** PHP版はVPS版とは別アプリで、設定は引き継がれません。
 
 Tauri版のWindowsではWebView2が必要です。インストーラーは必要に応じて導入します。Electron版から切り替える場合は[移行手順](docs/usage.md#electron版からの切り替え)を確認してください。
 
-### Icedテスト版 v0.13.2
+### Icedテスト版 v0.15.0
 
-同じ[リリースページ](https://github.com/sakots/sureneco/releases/tag/v0.13.2)に、WebViewを使わないRust／Iced版も配布します。Windows x64 ZIPとLinux x64 tar.gzは、名前が`sureneco-iced_`で始まるものを選んでください。設定はIced専用で、自動更新はありません。旧Iced版を終了してから差し替えてください。[起動方法・Linux依存関係・検証上の制約](trials/iced/README.md)を確認してください。
+同じ[リリースページ](https://github.com/sakots/sureneco/releases/tag/v0.15.0)に、WebViewを使わないRust／Iced版も配布します。Windows x64 ZIPとLinux x64 tar.gzは、名前が`sureneco-iced_`で始まるものを選んでください。設定はIced専用で、自動更新はありません。旧Iced版を終了してから差し替えてください。[起動方法・Linux依存関係・検証上の制約](trials/iced/README.md)を確認してください。
 
 ## 使い方
 
@@ -65,7 +65,7 @@ Androidの少人数・招待制ベータは[実施方法](docs/android-beta.md)�
 
 ## 更新履歴
 
-### [2026/12/18] v0.14.4
+### [2026/12/18] v0.15.0
 
 - Tauriデスクトップ版・Iced版・PHP版Androidに、部屋番号から現行スレと前スレの元レスを検索する機能を追加。
 
