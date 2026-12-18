@@ -6,6 +6,7 @@
 mod appearance;
 mod config_storage;
 mod desktop;
+mod executable_picker;
 mod model;
 mod notifications;
 mod settings;
@@ -136,6 +137,8 @@ enum Message {
     ChangeDirectory,
     RestoreDirectory,
     Settings(settings::Message),
+    ChooseExecutable,
+    ExecutablePicked(Result<Option<String>, String>),
     SaveSettings,
     RestoreDefaults(settings::Section),
     ClearErrors,
@@ -291,6 +294,16 @@ impl App {
                     | iced::window::Event::Unfocused),
                 ) => Some(Message::Window(id, event)),
                 iced::Event::Window(iced::window::Event::CloseRequested) => Some(Message::Close),
+                iced::Event::Keyboard(iced::keyboard::Event::KeyPressed {
+                    key: iced::keyboard::Key::Character(key),
+                    modifiers,
+                    ..
+                }) if cfg!(any(target_os = "linux", target_os = "windows"))
+                    && modifiers.control()
+                    && key.as_str() == "o" =>
+                {
+                    Some(Message::ChooseExecutable)
+                }
                 _ => None,
             }),
         ])
@@ -797,6 +810,31 @@ impl App {
                     }
                 }
             }
+            Message::ChooseExecutable
+                if self.page == Page::Settings
+                    && self.available()
+                    && self.settings.uses_launcher_path() =>
+            {
+                if let Some(id) = self.window_id {
+                    return iced::window::run_with_handle(id, |handle| {
+                        executable_picker::pick(handle.as_raw())
+                    })
+                    .map(Message::ExecutablePicked);
+                }
+            }
+            Message::ExecutablePicked(result) => match result {
+                Ok(Some(path)) => {
+                    self.settings.update(settings::Message::Input(
+                        settings::Field::LauncherPath,
+                        path,
+                    ));
+                    if self.settings.dirty() {
+                        self.notice.clear();
+                    }
+                }
+                Ok(None) => {}
+                Err(error) => self.error(format!("実行ファイルを選択できません: {error}")),
+            },
             Message::SaveSettings if self.available() && self.settings.dirty() => {
                 match self.settings.candidate() {
                     Ok(settings) => self.dispatch(Command::Settings(settings)),
@@ -828,6 +866,7 @@ impl App {
             | Message::SelectPage(_)
             | Message::ToggleDetails
             | Message::ToggleRoomSearch
+            | Message::ChooseExecutable
             | Message::SaveSettings
             | Message::RestoreDefaults(_)
             | Message::RestoreDirectory

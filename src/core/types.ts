@@ -94,6 +94,7 @@ export interface Api {
   getConfigDirectory(): Promise<string>;
   getDefaultConfigDirectory(): Promise<string>;
   chooseConfigDirectory(): Promise<string | null>;
+  chooseLauncherPath(): Promise<string | null>;
   changeConfigDirectory(path: string): Promise<string>;
   openThread(id: string, post?: number): Promise<void>;
   searchRoomPosts(threadId: string, room: string): Promise<RoomSearchResult>;

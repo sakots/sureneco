@@ -96,7 +96,7 @@ impl Field {
             Self::NgWatchois => "NGワッチョイ（1行1項目）",
             Self::AllowedWatchois => "通知を許可するワッチョイ（空欄なら全員・1行1項目）",
             Self::LauncherMode => "起動方法",
-            Self::LauncherPath => "実行ファイルのパス",
+            Self::LauncherPath => "実行ファイルのフルパス",
             Self::LauncherArgs => "起動引数（1行1引数）",
             Self::LauncherProfile => "プロファイル名（例: Default / Profile 1）",
             Self::LauncherUserDataDir => "ユーザーデータディレクトリ（空欄可）",
@@ -164,6 +164,14 @@ impl LauncherMode {
             Self::Browser => "browser",
             Self::Application => "application",
         }
+    }
+
+    fn from_key(key: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|mode| mode.key() == key)
+    }
+
+    fn uses_executable(self) -> bool {
+        matches!(self, Self::Browser | Self::Application)
     }
 }
 
@@ -280,8 +288,10 @@ impl Draft {
         }
     }
 
-    fn view(&self, enabled: bool) -> Element<'_, Message> {
-        let control: Element<'_, Message> = if let Some(content) = &self.list {
+    fn view(&self, enabled: bool) -> Element<'_, crate::Message> {
+        let can_pick = self.field == Field::LauncherPath
+            && cfg!(any(target_os = "linux", target_os = "windows"));
+        let control: Element<'_, crate::Message> = if let Some(content) = &self.list {
             let mut editor = text_editor(content)
                 .height(88)
                 .size(14)
@@ -289,7 +299,9 @@ impl Draft {
                 .style(appearance::editor);
             if enabled {
                 let field = self.field;
-                editor = editor.on_action(move |action| Message::List(field, action));
+                editor = editor.on_action(move |action| {
+                    crate::Message::Settings(Message::List(field, action))
+                });
             }
             editor.into()
         } else {
@@ -299,15 +311,33 @@ impl Draft {
                 .style(appearance::input);
             if enabled {
                 let field = self.field;
-                input = input.on_input(move |value| Message::Input(field, value));
+                input = input
+                    .on_input(move |value| crate::Message::Settings(Message::Input(field, value)));
             }
             input.into()
         };
 
-        column![crate::label(self.field.label()).size(13), control]
-            .spacing(6)
-            .width(Length::Fill)
-            .into()
+        let title = crate::label(self.field.label()).size(13);
+        let field = if can_pick {
+            column![
+                title,
+                row![
+                    control,
+                    button(crate::label("ファイルを選択…").size(13))
+                        .padding([6, 12])
+                        .style(appearance::secondary)
+                        .on_press_maybe(enabled.then_some(crate::Message::ChooseExecutable)),
+                ]
+                .spacing(8)
+                .align_y(iced::Alignment::Center),
+                crate::label("Ctrl+O でもファイルを選択できます。")
+                    .size(12)
+                    .style(appearance::muted),
+            ]
+        } else {
+            column![title, control]
+        };
+        field.spacing(6).width(Length::Fill).into()
     }
 }
 
@@ -366,6 +396,14 @@ impl Form {
 
     pub fn dirty(&self) -> bool {
         self.defaults_pending || self.fields.iter().any(|draft| draft.dirty)
+    }
+
+    pub(super) fn uses_launcher_path(&self) -> bool {
+        self.fields
+            .iter()
+            .find(|draft| draft.field == Field::LauncherMode)
+            .and_then(|draft| LauncherMode::from_key(&draft.text))
+            .is_some_and(LauncherMode::uses_executable)
     }
 
     fn recruitment_regex_editable(&self) -> bool {
@@ -442,9 +480,12 @@ impl Form {
         let selected_filter = RecruitmentFilter::ALL
             .into_iter()
             .find(|mode| mode.key() == recruitment_filter.text);
-        let filter_picker: Element<'_, Message> = if enabled {
+        let filter_picker: Element<'_, crate::Message> = if enabled {
             pick_list(RecruitmentFilter::ALL, selected_filter, |mode| {
-                Message::Input(Field::RecruitmentFilter, mode.key().into())
+                crate::Message::Settings(Message::Input(
+                    Field::RecruitmentFilter,
+                    mode.key().into(),
+                ))
             })
             .into()
         } else {
@@ -456,12 +497,10 @@ impl Form {
             .size(14)
             .into()
         };
-        let selected = LauncherMode::ALL
-            .into_iter()
-            .find(|mode| mode.key() == launcher_mode.text);
-        let mode_picker: Element<'_, Message> = if enabled {
+        let selected = LauncherMode::from_key(&launcher_mode.text);
+        let mode_picker: Element<'_, crate::Message> = if enabled {
             pick_list(LauncherMode::ALL, selected, |mode| {
-                Message::Input(Field::LauncherMode, mode.key().into())
+                crate::Message::Settings(Message::Input(Field::LauncherMode, mode.key().into()))
             })
             .into()
         } else {
@@ -474,17 +513,18 @@ impl Form {
             .into()
         };
         let mut launcher = column![crate::label("起動方法").size(13), mode_picker,].spacing(12);
+        if selected.is_some_and(LauncherMode::uses_executable) {
+            launcher = launcher.push(launcher_path.view(enabled));
+        }
         match selected {
             Some(LauncherMode::Browser) => {
                 launcher = launcher
-                    .push(launcher_path.view(enabled))
                     .push(launcher_profile.view(enabled))
                     .push(launcher_user_data_dir.view(enabled))
                     .push(crate::label("Chrome は chrome://version、Edge は edge://version の「実行可能ファイルのパス」「プロフィール パス」で確認できます。プロフィール パスの末尾がプロファイル名、その親がユーザーデータディレクトリです。").size(13).style(appearance::muted));
             }
             Some(LauncherMode::Application) => {
                 launcher = launcher
-                    .push(launcher_path.view(enabled))
                     .push(launcher_args.view(enabled))
                     .push(crate::label("1行1引数。空白を含む引数も引用符は不要です。Steam は -applaunch と対象の App ID を別々の行に入力してください。").size(13).style(appearance::muted));
             }
@@ -563,7 +603,11 @@ impl Form {
     }
 }
 
-fn numeric_row<'a>(first: &'a Draft, second: &'a Draft, enabled: bool) -> Element<'a, Message> {
+fn numeric_row<'a>(
+    first: &'a Draft,
+    second: &'a Draft,
+    enabled: bool,
+) -> Element<'a, crate::Message> {
     row![
         container(first.view(enabled)).width(280),
         container(second.view(enabled)).width(280),
@@ -576,7 +620,7 @@ fn numeric_row<'a>(first: &'a Draft, second: &'a Draft, enabled: bool) -> Elemen
 
 fn settings_card<'a>(
     title: &'static str,
-    content: impl Into<Element<'a, Message>>,
+    content: impl Into<Element<'a, crate::Message>>,
     section: Option<Section>,
     reset_enabled: bool,
 ) -> Element<'a, crate::Message> {
@@ -599,15 +643,11 @@ fn settings_card<'a>(
                 .style(appearance::muted),
         );
     }
-    container(
-        body.push(content.into().map(crate::Message::Settings))
-            .spacing(12)
-            .width(Length::Fill),
-    )
-    .padding(16)
-    .width(Length::Fill)
-    .style(appearance::panel)
-    .into()
+    container(body.push(content).spacing(12).width(Length::Fill))
+        .padding(16)
+        .width(Length::Fill)
+        .style(appearance::panel)
+        .into()
 }
 
 fn parse_integer(input: &str) -> Result<i64, ()> {

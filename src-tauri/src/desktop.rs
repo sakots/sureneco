@@ -358,6 +358,34 @@ fn autostart_set(enabled: bool) -> Result<bool, String> {
 }
 
 #[tauri::command]
+async fn choose_launcher_path(window: tauri::WebviewWindow) -> Result<Option<String>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        window
+            .app_handle()
+            .dialog()
+            .file()
+            .set_parent(&window)
+            .set_title("実行ファイルを選択")
+            .blocking_pick_file()
+            .map(|path| {
+                let path = path
+                    .into_path()
+                    .map_err(|error| error.to_string())?
+                    .into_os_string()
+                    .into_string()
+                    .map_err(|_| "実行ファイルのパスを文字列として扱えません。".to_owned())?;
+                if path.trim() != path {
+                    return Err("末尾に空白のある実行ファイルは指定できません。".to_owned());
+                }
+                Ok(path)
+            })
+            .transpose()
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
 async fn choose_config_directory(app: AppHandle) -> Result<Option<String>, String> {
     tauri::async_runtime::spawn_blocking(move || {
         app.dialog()
@@ -442,6 +470,7 @@ pub fn run() {
             request,
             show_main_window,
             choose_config_directory,
+            choose_launcher_path,
             autostart_status,
             autostart_set,
             updates::update_state,

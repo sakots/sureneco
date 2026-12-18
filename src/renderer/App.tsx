@@ -620,6 +620,7 @@ export function App({ api }: { api: Api }) {
               )}
               <SettingsForm
                 mobile={!!api.mobile}
+                chooseLauncherPath={api.chooseLauncherPath}
                 initial={snapshot.settings}
                 busy={busy}
                 onSave={(settings) =>
@@ -681,12 +682,15 @@ function SettingsForm({
   mobile = false,
   busy,
   onSave,
+  chooseLauncherPath,
 }: {
   initial: Settings;
   mobile?: boolean;
   busy: boolean;
   onSave: (s: Settings) => Promise<void>;
+  chooseLauncherPath: Api["chooseLauncherPath"];
 }) {
+  const [choosingLauncher, setChoosingLauncher] = useState(false);
   const [draft, setDraft] = useState<Record<keyof Settings, string>>(
     () =>
       Object.fromEntries(
@@ -843,7 +847,34 @@ function SettingsForm({
               <option value="application">指定アプリ（雀魂・Steamなど）</option>
             </select>
           </label>
-          {draft.launcher_mode !== "default" && field("launcher_path")}
+          {draft.launcher_mode !== "default" && (
+            <>
+              {field("launcher_path")}
+              <button
+                type="button"
+                className="secondary"
+                disabled={busy || choosingLauncher}
+                onClick={async () => {
+                  setChoosingLauncher(true);
+                  setError("");
+                  try {
+                    const path = await chooseLauncherPath();
+                    if (path !== null)
+                      setDraft((current) => ({
+                        ...current,
+                        launcher_path: path,
+                      }));
+                  } catch (error) {
+                    setError(String(error));
+                  } finally {
+                    setChoosingLauncher(false);
+                  }
+                }}
+              >
+                実行ファイルを選択
+              </button>
+            </>
+          )}
           {draft.launcher_mode === "browser" && (
             <>
               {field("launcher_profile")}

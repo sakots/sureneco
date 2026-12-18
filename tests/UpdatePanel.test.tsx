@@ -22,6 +22,7 @@ function createApi(): Api {
     getConfigDirectory: vi.fn(async () => "/config/current"),
     getDefaultConfigDirectory: vi.fn(async () => "/config/default"),
     chooseConfigDirectory: vi.fn(async () => null),
+    chooseLauncherPath: vi.fn(async () => null),
     changeConfigDirectory: vi.fn(async (path: string) => path),
     openThread: vi.fn(async () => {}),
     searchRoomPosts: vi.fn<Api["searchRoomPosts"]>(async () => ({
