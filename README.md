@@ -17,7 +17,7 @@
 - Ubuntu：DEB（`amd64.deb`）またはAppImage。今回のAppImageとIced Linux版はglibc 2.43以上が必要です。
 - Android（PHP版）：[v0.15.0の署名付きAPK](https://github.com/sakots/sureneco/releases/download/v0.15.0/sureneco_v0.15.0_php_android.apk)。通知にntfyは不要です。「スレネコ PHP」の「設定」→「端末の通知」から登録してください。
 
-**AndroidのVPS版は更新を終了しました。今後のスマートフォン版はPHP版です。** PHP版はVPS版とは別アプリで、設定は引き継がれません。
+**AndroidのVPS版は更新を終了しました。PHP版への乗り換えをおすすめします。** PHP版は別アプリです。上のAPKをインストールし、端末の通知を登録して、監視したいスレッドを選び直してください。PHP版で通知を受け取れることを確認したら、VPS版の通知を停止すると二重通知を防げます。
 
 Tauri版のWindowsではWebView2が必要です。インストーラーは必要に応じて導入します。Electron版から切り替える場合は[移行手順](docs/usage.md#electron版からの切り替え)を確認してください。
 
@@ -64,6 +64,10 @@ Androidの少人数・招待制ベータは[実施方法](docs/android-beta.md)�
 テスターの方は[0.9.0test テスターガイド](docs/android-beta-tester.md)を参照してください。インストール、ntfy設定、試す条件、報告テンプレート、参加終了の手順をまとめています。
 
 ## 更新履歴
+
+### [2026/12/19] v0.15.0
+
+- AndroidのVPS版に、PHP版への乗り換え案内を追加。
 
 ### [2026/12/18] v0.15.0
 

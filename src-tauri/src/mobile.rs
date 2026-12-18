@@ -50,6 +50,7 @@ async fn request(app: AppHandle, command: String, payload: Value) -> Result<Valu
                 Ok(Value::Null)
             }
             "mobile_update_open" => native(&app, "update_open", json!({})),
+            "mobile_open_php_migration" => native(&app, "open_php_migration", json!({})),
             "mobile_notification_target" => native(&app, "notification_target", json!({})),
             "mobile_status" => native(&app, "status", json!({})),
             "mobile_permission" => native(&app, "permission", json!({})),

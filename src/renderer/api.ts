@@ -26,6 +26,7 @@ export const api: Api = {
   ...(mobile
     ? {
         mobile: {
+          openPhpMigration: () => request("mobile_open_php_migration"),
           consumeNotificationTarget: () =>
             request<NotificationTarget | null>("mobile_notification_target"),
           getPushState: () =>

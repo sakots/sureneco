@@ -82,6 +82,25 @@ function setup(
   return api;
 }
 
+it("VPS版AndroidからPHP版のダウンロード案内を開ける", async () => {
+  const openPhpMigration = vi.fn(async () => {});
+  setup([], undefined, defaults, {
+    openPhpMigration,
+    getPushState: vi.fn(),
+    startPush: vi.fn(),
+    stopPush: vi.fn(),
+    deletePush: vi.fn(),
+    syncPush: vi.fn(),
+    requestPushPermission: vi.fn(),
+    copyPushLogin: vi.fn(),
+  });
+  expect(screen.getByText(/VPS版は更新を終了しました/)).toBeTruthy();
+  await userEvent.click(
+    screen.getByRole("button", { name: "PHP版のダウンロード案内を開く" }),
+  );
+  expect(openPhpMigration).toHaveBeenCalledOnce();
+});
+
 it("前スレの検索結果から該当する元レスを開ける", async () => {
   const api = setup();
   vi.mocked(api.searchRoomPosts).mockResolvedValue({

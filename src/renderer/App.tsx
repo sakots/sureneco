@@ -187,6 +187,7 @@ export function App({ api }: { api: Api }) {
       (x) => !x.closed && isRecent(x, snapshot.settings, Date.now()),
     ).length ?? 0;
   const settingsOpen = page === "settings" && !!snapshot;
+  const openPhpMigration = api.mobile?.openPhpMigration;
   const content = (
     <>
       <header className="header">
@@ -226,6 +227,20 @@ export function App({ api }: { api: Api }) {
           設定
         </button>
       </nav>
+      {openPhpMigration && (
+        <DismissibleMessage
+          message="AndroidのVPS版は更新を終了しました。今後はPHP版をご利用ください。PHP版は別アプリです。通知を登録し、監視するスレッドを選び直してください。"
+          action={
+            <button
+              className="secondary"
+              disabled={busy}
+              onClick={() => void act(openPhpMigration)}
+            >
+              PHP版のダウンロード案内を開く
+            </button>
+          }
+        />
+      )}
       {update && ["available", "downloaded"].includes(update.status) && (
         <div hidden={page === "settings"}>
           <DismissibleMessage

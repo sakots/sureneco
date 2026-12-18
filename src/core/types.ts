@@ -128,6 +128,7 @@ export interface PushState {
 }
 export type NotificationTarget = "threads" | "recruitments";
 export interface PushApi {
+  openPhpMigration?(): Promise<void>;
   consumeNotificationTarget?(): Promise<NotificationTarget | null>;
   getPushState(): Promise<PushState>;
   startPush(consent: boolean): Promise<PushState>;

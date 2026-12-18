@@ -38,6 +38,11 @@ class MobilePlugin(private val activity: Activity) : Plugin(activity) {
                     try { updates.open(activity); resolve() }
                     catch (_: Exception) { invoke.reject("更新用APKを開けませんでした。更新を確認して再試行してください。") }
                 }
+                "open_php_migration" -> {
+                    val url = Uri.parse("https://github.com/sakots/sureneco#ダウンロード")
+                    activity.startActivity(Intent(Intent.ACTION_VIEW, url))
+                    resolve()
+                }
                 "notification_target" -> resolve(PushState.consumeNotificationTarget(activity))
                 "changing" -> { PushState.changing(activity); resolve() }
                 "foreground" -> resolve((activity as androidx.lifecycle.LifecycleOwner).lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED))
