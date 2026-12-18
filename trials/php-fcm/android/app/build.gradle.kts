@@ -97,8 +97,8 @@ androidComponents {
         if (formal) {
             variant.applicationId.set(publicPackage)
             variant.outputs.forEach {
-                it.versionName.set("0.15.0")
-                it.versionCode.set(150)
+                it.versionName.set("1.0.0")
+                it.versionCode.set(1000)
             }
         }
         // Resolve only the configuration needed by the requested variant; don't package the JSON.
