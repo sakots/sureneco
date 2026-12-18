@@ -1,4 +1,4 @@
-use super::{notify, AppHandle, AppHandleExt, Emitter, Manager, StateFlags};
+use super::{notify, AppHandle, AppHandleExt, Emitter, Manager, WINDOW_STATE_FLAGS};
 use serde::Serialize;
 use std::{collections::HashSet, sync::Mutex, time::Duration};
 use tauri::utils::config::BundleType;
@@ -238,7 +238,7 @@ pub async fn install_update(app: AppHandle) -> Result<(), String> {
         emit(&app, &inner);
         (update, bytes)
     };
-    let _ = app.save_window_state(StateFlags::all() & !StateFlags::VISIBLE);
+    let _ = app.save_window_state(WINDOW_STATE_FLAGS);
     let result = tauri::async_runtime::spawn_blocking(move || update.install(&bytes))
         .await
         .map_err(|e| e.to_string())?;
