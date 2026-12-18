@@ -119,6 +119,7 @@ enum Message {
     Watch(String, bool),
     Open(String, Option<u64>),
     Copy(String, u64),
+    ToggleRoomSearch,
     RoomSearchThread(String),
     RoomSearchInput(String),
     SearchRoomPosts,
@@ -130,6 +131,7 @@ enum Message {
     SelectPage(Page),
     ToggleDetails,
     DarkMode(bool),
+    RoomSearchDefaultOpen(bool),
     DirectoryInput(String),
     ChangeDirectory,
     RestoreDirectory,
@@ -181,6 +183,7 @@ struct App {
     restoring_maximized: bool,
     window_action: Option<WindowAction>,
     page: Page,
+    room_search_open: bool,
     room_search_thread: Option<String>,
     room_search_input: String,
     room_search_result: Option<RoomSearchResult>,
@@ -259,6 +262,7 @@ impl App {
             restoring_maximized: geometry.maximized,
             window_action: None,
             page: Page::Threads,
+            room_search_open: !preferences.room_search_default_closed,
             room_search_thread: None,
             room_search_input: String::new(),
             room_search_result: None,
@@ -623,10 +627,28 @@ impl App {
             }
             Message::DarkMode(dark_mode) => {
                 if !self.closing && dark_mode != self.preferences.dark_mode {
-                    let preferences = ui_preferences::Preferences { dark_mode };
+                    let preferences = ui_preferences::Preferences {
+                        dark_mode,
+                        ..self.preferences
+                    };
                     match preferences.save(&self.directory) {
                         Ok(()) => self.preferences = preferences,
                         Err(error) => self.error(format!("配色を保存できません: {error}")),
+                    }
+                }
+            }
+            Message::RoomSearchDefaultOpen(open) => {
+                let closed = !open;
+                if !self.closing && closed != self.preferences.room_search_default_closed {
+                    let preferences = ui_preferences::Preferences {
+                        room_search_default_closed: closed,
+                        ..self.preferences
+                    };
+                    match preferences.save(&self.directory) {
+                        Ok(()) => self.preferences = preferences,
+                        Err(error) => {
+                            self.error(format!("部屋番号検索の初期表示を保存できません: {error}"))
+                        }
                     }
                 }
             }
@@ -722,6 +744,9 @@ impl App {
             Message::Watch(id, enabled) => self.dispatch(Command::Watch { id, enabled }),
             Message::Open(id, post) => self.dispatch(Command::Open { id, post }),
             Message::Copy(id, post) => self.dispatch(Command::Copy { id, post }),
+            Message::ToggleRoomSearch if !self.closing => {
+                self.room_search_open = !self.room_search_open;
+            }
             Message::RoomSearchThread(id) => {
                 if self.available() && self.room_search_thread.as_ref() != Some(&id) {
                     self.room_search_thread = Some(id);
@@ -802,6 +827,7 @@ impl App {
             Message::Close
             | Message::SelectPage(_)
             | Message::ToggleDetails
+            | Message::ToggleRoomSearch
             | Message::SaveSettings
             | Message::RestoreDefaults(_)
             | Message::RestoreDirectory
@@ -1065,14 +1091,21 @@ impl App {
             .label("ダークモード")
             .size(22)
             .style(appearance::switch);
+        let mut room_search_default_open = toggler(!self.preferences.room_search_default_closed)
+            .label("起動時に部屋番号検索を開く")
+            .size(22)
+            .style(appearance::switch);
         if !self.closing {
             dark_mode = dark_mode.on_toggle(Message::DarkMode);
+            room_search_default_open =
+                room_search_default_open.on_toggle(Message::RoomSearchDefaultOpen);
         }
         let appearance = container(
             column![
                 label("外観").size(16),
                 dark_mode,
-                label("配色は自動保存され、次回起動時にも復元されます。")
+                room_search_default_open,
+                label("配色と部屋番号検索の初期表示は自動保存され、次回起動時に反映されます。")
                     .size(13)
                     .style(appearance::muted),
             ]
@@ -1331,6 +1364,35 @@ impl App {
     }
 
     fn room_search<'a>(&'a self, snapshot: &'a Snapshot, available: bool) -> Element<'a, Message> {
+        let indicator = if self.room_search_open { "−" } else { "+" };
+        let heading = button(
+            row![
+                label("部屋番号で元レスを検索").size(16).width(Length::Fill),
+                label(indicator).size(16),
+            ]
+            .spacing(8)
+            .align_y(iced::Alignment::Center),
+        )
+        .padding(0)
+        .width(Length::Fill)
+        .style(button::text)
+        .on_press_maybe((!self.closing).then_some(Message::ToggleRoomSearch));
+        let mut panel = column![heading].spacing(8);
+        if self.room_search_open {
+            panel = panel.push(self.room_search_body(snapshot, available));
+        }
+        container(panel)
+            .padding([10, 14])
+            .width(Length::Fill)
+            .style(appearance::panel)
+            .into()
+    }
+
+    fn room_search_body<'a>(
+        &'a self,
+        snapshot: &'a Snapshot,
+        available: bool,
+    ) -> Element<'a, Message> {
         let current = self.current_search_thread(snapshot);
         let can_search = available && current.is_some();
         let can_submit = can_search && !self.room_search_input.trim().is_empty();
@@ -1356,7 +1418,6 @@ impl App {
             input = input.on_submit(Message::SearchRoomPosts);
         }
         let mut search = column![
-            label("部屋番号で元レスを検索").size(16),
             label("現行スレッド").size(13),
             selector,
             row![
@@ -1408,11 +1469,7 @@ impl App {
                     );
             }
         }
-        container(search)
-            .padding([10, 14])
-            .width(Length::Fill)
-            .style(appearance::panel)
-            .into()
+        search.into()
     }
 
     fn recruitments_page<'a>(

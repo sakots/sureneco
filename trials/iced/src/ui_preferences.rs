@@ -8,6 +8,8 @@ use std::{
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Preferences {
     pub dark_mode: bool,
+    #[serde(default)]
+    pub room_search_default_closed: bool,
 }
 
 impl Preferences {
@@ -57,7 +59,10 @@ mod tests {
             fs::write(directory.join(name), b"unrelated-settings").unwrap();
         }
         for dark_mode in [true, false] {
-            let preferences = Preferences { dark_mode };
+            let preferences = Preferences {
+                dark_mode,
+                ..Preferences::default()
+            };
             preferences.save(&directory).unwrap();
             assert_eq!(Preferences::load(&directory).unwrap(), preferences);
         }
@@ -66,6 +71,31 @@ mod tests {
                 fs::read(directory.join(name)).unwrap(),
                 b"unrelated-settings"
             );
+        }
+    }
+
+    #[test]
+    fn room_search_starts_open_without_preferences_or_with_legacy_theme() {
+        let root = tempfile::tempdir().unwrap();
+        let preferences = Preferences::load(root.path()).unwrap();
+        assert!(!preferences.room_search_default_closed);
+
+        fs::write(root.path().join("appearance.json"), r#"{"dark_mode":true}"#).unwrap();
+        let preferences = Preferences::load(root.path()).unwrap();
+        assert!(preferences.dark_mode);
+        assert!(!preferences.room_search_default_closed);
+    }
+
+    #[test]
+    fn room_search_startup_preference_roundtrips_with_theme() {
+        let root = tempfile::tempdir().unwrap();
+        for room_search_default_closed in [true, false] {
+            let preferences = Preferences {
+                dark_mode: true,
+                room_search_default_closed,
+            };
+            preferences.save(root.path()).unwrap();
+            assert_eq!(Preferences::load(root.path()).unwrap(), preferences);
         }
     }
 
@@ -81,7 +111,12 @@ mod tests {
         fs::remove_file(&path).unwrap();
         fs::create_dir(&path).unwrap();
         assert!(Preferences::load(root.path()).is_err());
-        assert!(Preferences { dark_mode: true }.save(root.path()).is_err());
+        assert!(Preferences {
+            dark_mode: true,
+            ..Preferences::default()
+        }
+        .save(root.path())
+        .is_err());
         assert!(path.is_dir());
     }
 }

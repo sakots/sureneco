@@ -49,8 +49,20 @@ const patterns = [
 ] as const;
 const ng = ["ng_words", "ng_ids", "ng_watchois"] as const;
 const lists = [...ng, "allowed_watchois", "launcher_args"] as const;
+const roomSearchStorageKey = "sureneco.room-search-default";
+function readRoomSearchDefault() {
+  try {
+    return localStorage.getItem(roomSearchStorageKey) !== "closed";
+  } catch {
+    return true;
+  }
+}
 export function App({ api }: { api: Api }) {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
+  const [roomSearchDefault, setRoomSearchDefault] = useState(
+    readRoomSearchDefault,
+  );
+  const [roomSearchOpen, setRoomSearchOpen] = useState(roomSearchDefault);
   const [page, setPage] = useState<"threads" | "recruitments" | "settings">(
     "threads",
   );
@@ -378,6 +390,8 @@ export function App({ api }: { api: Api }) {
               </div>
               {!api.mobile && (
                 <RoomSearch
+                  open={roomSearchOpen}
+                  onToggle={() => setRoomSearchOpen((open) => !open)}
                   api={api}
                   snapshot={snapshot}
                   act={act}
@@ -580,6 +594,28 @@ export function App({ api }: { api: Api }) {
                       保存先を変更
                     </button>
                   </div>
+                </section>
+              )}
+              {!api.mobile && (
+                <section className="settings-card">
+                  <label>
+                    元レス検索欄の初期状態
+                    <select
+                      value={roomSearchDefault ? "open" : "closed"}
+                      onChange={(event) => {
+                        const value = event.currentTarget.value;
+                        const open = value === "open";
+                        void act(async () => {
+                          localStorage.setItem(roomSearchStorageKey, value);
+                          setRoomSearchDefault(open);
+                          setRoomSearchOpen(open);
+                        });
+                      }}
+                    >
+                      <option value="open">開く</option>
+                      <option value="closed">閉じる</option>
+                    </select>
+                  </label>
                 </section>
               )}
               <SettingsForm

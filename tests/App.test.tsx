@@ -101,6 +101,52 @@ it("VPS版AndroidからPHP版のダウンロード案内を開ける", async () 
   expect(openPhpMigration).toHaveBeenCalledOnce();
 });
 
+it("元レス検索は最初は開き、折りたたんでも入力を保持する", async () => {
+  setup();
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole("button", { name: /^友人戦募集/ }));
+  const heading = screen.getByRole("button", {
+    name: "部屋番号で元レスを検索",
+    expanded: true,
+  });
+  await user.type(screen.getByRole("textbox", { name: "部屋番号" }), "13589");
+  await user.click(heading);
+  expect(screen.queryByRole("textbox", { name: "部屋番号" })).toBeNull();
+  await user.click(heading);
+  expect(
+    (screen.getByRole("textbox", { name: "部屋番号" }) as HTMLInputElement)
+      .value,
+  ).toBe("13589");
+});
+
+it("設定した初期状態は一時的に開いても次回起動で保持する", async () => {
+  setup();
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole("button", { name: "設定" }));
+  await user.selectOptions(
+    screen.getByLabelText("元レス検索欄の初期状態"),
+    "closed",
+  );
+  await user.click(screen.getByRole("button", { name: /^友人戦募集/ }));
+  await user.click(
+    screen.getByRole("button", {
+      name: "部屋番号で元レスを検索",
+      expanded: false,
+    }),
+  );
+  expect(screen.getByRole("textbox", { name: "部屋番号" })).toBeTruthy();
+  cleanup();
+  setup();
+  await user.click(await screen.findByRole("button", { name: /^友人戦募集/ }));
+  expect(
+    screen.getByRole("button", {
+      name: "部屋番号で元レスを検索",
+      expanded: false,
+    }),
+  ).toBeTruthy();
+  expect(screen.queryByRole("textbox", { name: "部屋番号" })).toBeNull();
+});
+
 it("前スレの検索結果から該当する元レスを開ける", async () => {
   const api = setup();
   vi.mocked(api.searchRoomPosts).mockResolvedValue({
