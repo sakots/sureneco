@@ -12,6 +12,7 @@ import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
+import android.widget.LinearLayout
 
 internal class RoomSearchPanel(
     private val activity: Activity,
@@ -64,8 +65,11 @@ internal class RoomSearchPanel(
         ui.add(this, ui.label("現行スレッド", 13f, bold = true).apply { labelFor = thread.id }, 8)
         ui.add(this, thread, 4)
         ui.add(this, ui.label("ルームID（5桁）", 13f, bold = true).apply { labelFor = room.id }, 8)
-        ui.add(this, room, 4)
-        ui.add(this, search, 8)
+        val searchRow = ui.row().apply {
+            addView(room, LinearLayout.LayoutParams(0, -2, 1f))
+            addView(search, LinearLayout.LayoutParams(-2, -2).apply { marginStart = ui.dp(8) })
+        }
+        ui.add(this, searchRow, 4)
         ui.add(this, results)
     }
     val view = ui.column().apply {

@@ -61,23 +61,25 @@ export function RoomSearch({
               ))}
             </select>
           </label>
-          <label>
-            部屋番号
-            <input
-              name="room"
-              placeholder="12345"
-              inputMode="numeric"
-              required
-              disabled={busy}
-            />
-          </label>
-          <button
-            className="secondary"
-            type="submit"
-            disabled={busy || !snapshot.threads.length}
-          >
-            検索
-          </button>
+          <div className="room-search-row">
+            <label>
+              部屋番号
+              <input
+                name="room"
+                placeholder="12345"
+                inputMode="numeric"
+                required
+                disabled={busy}
+              />
+            </label>
+            <button
+              className="secondary"
+              type="submit"
+              disabled={busy || !snapshot.threads.length}
+            >
+              検索
+            </button>
+          </div>
         </form>
         {result && (
           <div aria-live="polite">

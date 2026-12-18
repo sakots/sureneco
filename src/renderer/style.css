@@ -329,6 +329,15 @@ h3 {
   color: var(--muted);
   font-size: 12px;
 }
+.room-search-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+}
+.room-search-row input {
+  min-width: 0;
+}
 .recruitment-body {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
