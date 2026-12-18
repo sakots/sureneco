@@ -85,6 +85,37 @@ fn register_windows_notifications(app: &AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+#[cfg(target_os = "linux")]
+fn save_geometry_after_changes(window: &tauri::WebviewWindow) {
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    let pending = Arc::new(AtomicBool::new(false));
+    let main_window = window.clone();
+    window.on_window_event(move |event| {
+        if !matches!(
+            event,
+            tauri::WindowEvent::Moved(_) | tauri::WindowEvent::Resized(_)
+        ) || pending.swap(true, Ordering::Relaxed)
+        {
+            return;
+        }
+        let window = main_window.clone();
+        let pending = pending.clone();
+        // Coalesce a burst of changes without waiting for the app to exit.
+        gtk::glib::timeout_add_once(Duration::from_millis(500), move || {
+            pending.store(false, Ordering::Relaxed);
+            if window.is_visible().unwrap_or(false) {
+                if let Err(error) = window
+                    .app_handle()
+                    .save_window_state(StateFlags::all() & !StateFlags::VISIBLE)
+                {
+                    eprintln!("ウィンドウの状態を保存できません: {error}");
+                }
+            }
+        });
+    });
+}
+
 fn fit_window(window: &tauri::WebviewWindow) -> tauri::Result<()> {
     use crate::window::{fit, Bounds};
     // 最大化解除はWindowsで表示を伴うため、復元済みの最大化状態を維持する。
@@ -431,6 +462,8 @@ pub fn run() {
                     .build()?;
             // プラグインの自動復元を使わず、非表示のまま復元してから補正する。
             let _ = window.restore_state(StateFlags::all() & !StateFlags::VISIBLE);
+            #[cfg(target_os = "linux")]
+            save_geometry_after_changes(&window);
             #[cfg(windows)]
             let notification_available = register_windows_notifications(&handle).is_ok();
             #[cfg(not(windows))]
