@@ -54,9 +54,9 @@ describe("募集本文の指定締切", () => {
       [],
     );
     expect(
-      scanPosts(thread, [post("友人戦 12345 5分後爆破")], [], settings, at)
-        .notifications,
-    ).toHaveLength(1);
+      scanPosts(thread, [post("友人戦 12345 23時まで")], [], settings, at)
+        .items[0].deadlineAt,
+    ).toBeUndefined();
   });
 
   it("既定期間より後の明示時刻も優先し、複数候補なら早い方を使う", () => {
@@ -127,6 +127,7 @@ describe("募集本文の指定締切", () => {
   it("予告以外の即時締めを優先する", () => {
     for (const text of [
       "友人戦 12345 10分で締め切り 〆",
+      "友人戦 12345 5分後爆破 爆破",
       "友人戦 12345 10分で締め切りました",
     ]) {
       expect(
