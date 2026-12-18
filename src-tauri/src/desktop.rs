@@ -20,6 +20,8 @@ use tauri_plugin_window_state::{AppHandleExt, StateFlags, WindowExt};
 mod autostart;
 mod updates;
 
+const WINDOW_STATE_FLAGS: StateFlags = StateFlags::all().difference(StateFlags::VISIBLE);
+
 struct Message {
     command: String,
     payload: Value,
@@ -105,10 +107,7 @@ fn save_geometry_after_changes(window: &tauri::WebviewWindow) {
         gtk::glib::timeout_add_once(Duration::from_millis(500), move || {
             pending.store(false, Ordering::Relaxed);
             if window.is_visible().unwrap_or(false) {
-                if let Err(error) = window
-                    .app_handle()
-                    .save_window_state(StateFlags::all() & !StateFlags::VISIBLE)
-                {
+                if let Err(error) = window.app_handle().save_window_state(WINDOW_STATE_FLAGS) {
                     eprintln!("ウィンドウの状態を保存できません: {error}");
                 }
             }
@@ -428,12 +427,12 @@ async fn request(
 }
 
 pub fn run() {
-    let app = tauri::Builder::default()
+    let result = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| show(app)))
         .plugin(tauri_plugin_deep_link::init())
         .plugin(
             tauri_plugin_window_state::Builder::default()
-                .with_state_flags(StateFlags::all() & !StateFlags::VISIBLE)
+                .with_state_flags(WINDOW_STATE_FLAGS)
                 .skip_initial_state("main")
                 .build(),
         )
@@ -461,7 +460,7 @@ pub fn run() {
                     .on_new_window(|_, _| tauri::webview::NewWindowResponse::Deny)
                     .build()?;
             // プラグインの自動復元を使わず、非表示のまま復元してから補正する。
-            let _ = window.restore_state(StateFlags::all() & !StateFlags::VISIBLE);
+            let _ = window.restore_state(WINDOW_STATE_FLAGS);
             #[cfg(target_os = "linux")]
             save_geometry_after_changes(&window);
             #[cfg(windows)]
@@ -508,7 +507,7 @@ pub fn run() {
                         });
                     }
                     "quit" => {
-                        let _ = app.save_window_state(StateFlags::all() & !StateFlags::VISIBLE);
+                        let _ = app.save_window_state(WINDOW_STATE_FLAGS);
                         app.exit(0);
                     }
                     _ => {}
@@ -532,7 +531,7 @@ pub fn run() {
                         api.prevent_close();
                         let _ = close_window
                             .app_handle()
-                            .save_window_state(StateFlags::all() & !StateFlags::VISIBLE);
+                            .save_window_state(WINDOW_STATE_FLAGS);
                         let _ = close_window.hide();
                     }
                 });
@@ -551,15 +550,8 @@ pub fn run() {
             });
             Ok(())
         })
-        .build(tauri::generate_context!());
-    match app {
-        Ok(app) => app.run(|app, event| {
-            if let tauri::RunEvent::Exit = event {
-                let _ = app.save_window_state(StateFlags::all() & !StateFlags::VISIBLE);
-            }
-        }),
-        Err(error) => {
-            eprintln!("スレネコチェッカーを起動できません: {error}");
-        }
+        .run(tauri::generate_context!());
+    if let Err(error) = result {
+        eprintln!("スレネコチェッカーを起動できません: {error}");
     }
 }
