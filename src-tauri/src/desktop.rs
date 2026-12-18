@@ -226,7 +226,13 @@ pub fn notify(_app: &AppHandle, title: String, body: String) -> Result<(), Strin
 }
 
 fn start(app: &AppHandle, available: bool) -> Result<Backend, String> {
-    let base = storage::directory()?;
+    let base = if tauri::is_dev() {
+        app.path()
+            .app_config_dir()
+            .map_err(|error| error.to_string())?
+    } else {
+        storage::directory()?
+    };
     let storage = storage::ConfigStorage::load(base.clone()).map_err(|error| {
         format!(
             "{error}\n保存先の指定: {}",
@@ -481,13 +487,17 @@ pub fn run() {
         ])
         .setup(|app| {
             let handle = app.handle().clone();
-            let window =
-                tauri::WebviewWindowBuilder::from_config(app, &app.config().app.windows[0])?
-                    .on_navigation(|url| {
-                        crate::window::allowed_navigation(url, cfg!(debug_assertions))
-                    })
-                    .on_new_window(|_, _| tauri::webview::NewWindowResponse::Deny)
-                    .build()?;
+            let builder =
+                tauri::WebviewWindowBuilder::from_config(app, &app.config().app.windows[0])?;
+            let builder = if tauri::is_dev() {
+                builder.title("スレネコチェッカー（開発版）")
+            } else {
+                builder
+            };
+            let window = builder
+                .on_navigation(|url| crate::window::allowed_navigation(url, cfg!(debug_assertions)))
+                .on_new_window(|_, _| tauri::webview::NewWindowResponse::Deny)
+                .build()?;
             // プラグインの自動復元を使わず、非表示のまま復元してから補正する。
             let _ = window.restore_state(WINDOW_STATE_FLAGS);
             #[cfg(target_os = "linux")]

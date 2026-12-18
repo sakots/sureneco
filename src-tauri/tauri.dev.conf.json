@@ -1,0 +1,10 @@
+{
+  "identifier": "io.github.sakots.sureneco.dev",
+  "plugins": {
+    "deep-link": {
+      "desktop": {
+        "schemes": ["sureneco-notification-dev"]
+      }
+    }
+  }
+}

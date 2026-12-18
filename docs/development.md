@@ -18,6 +18,8 @@ pnpm dev
 
 `pnpm dev`でViteとTauriを起動します。バックエンドのTypeScriptを変更した場合は開発コマンドを再起動してください。`pnpm check`でTypeScript・Rustのテスト、フロントエンドと監視エンジンのビルド、Rust整形、テーマ診断、差分チェックを行います。初回はRust依存の取得・コンパイルに時間がかかります。
 
+`pnpm dev`のウィンドウには「開発版」と表示され、通常版と同時に起動できます。開発版の既定の設定・ウィンドウ状態は `io.github.sakots.sureneco.dev` の設定フォルダーに保存され、通常版からは引き継ぎません。同じ版の多重起動は防止します。
+
 `pnpm test`と`pnpm check`はVPS向けNode.jsサーバーのテストも含み、先に`pnpm build:server`で分離ワーカーを生成します。PHP・サーバー用Rustワーカーは不要です。サーバーのみの確認は`pnpm test:server`、ローカル起動は`pnpm server:start`を使います。実装と検証にはNode.js 24以上が必要です。
 
 `pnpm test`も`test:server`と同様にVitestを1ワーカーで実行します。多数のテストファイルと判定ワーカーの同時起動によるCPU・ディスク競合を抑えるためです。本番の判定ワーカーの1秒制限や各テストの期待値は変更しません。

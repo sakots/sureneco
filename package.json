@@ -8,7 +8,7 @@
   "type": "module",
   "packageManager": "pnpm@12.15.0",
   "scripts": {
-    "dev": "tauri dev",
+    "dev": "tauri dev --config src-tauri/tauri.dev.conf.json",
     "dev:frontend": "pnpm build:backend && vite --host 127.0.0.1 --port 5173 --strictPort",
     "tauri": "tauri",
     "test": "pnpm build:server && vitest run --maxWorkers=1 && pnpm build:backend && cargo test --manifest-path src-tauri/Cargo.toml",
