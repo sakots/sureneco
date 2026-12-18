@@ -5,6 +5,7 @@ import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Typeface
@@ -72,7 +73,10 @@ internal class TrialDashboard(
     private val settingsReload = reloadButton()
     private val threads = ui.column()
     private val recruitments = ui.column()
-    private val roomSearch = RoomSearchPanel(activity, ui, session, restored, ::openThread)
+    private val displayPreferences = activity.getSharedPreferences("dashboard_display", Context.MODE_PRIVATE)
+    private val roomSearchDefaultKey = "room_search_open_by_default"
+    private val roomSearchOpenByDefault = displayPreferences.getBoolean(roomSearchDefaultKey, true)
+    private val roomSearch = RoomSearchPanel(activity, ui, session, roomSearchOpenByDefault, restored, ::openThread)
     private val threadAvailability = availability()
     private val recruitmentAvailability = availability()
     private val recruitmentTotal = ui.badge("募集中 —", emphasized = true)
@@ -267,7 +271,22 @@ internal class TrialDashboard(
 
     private fun buildSettings(notificationSettings: View) {
         val page = pages[Page.SETTINGS.ordinal]
-        ui.add(page, section("設定", "サーバーの監視と、この端末の通知を設定します。"), 12)
+        ui.add(page, section("設定", "サーバーの監視と、この端末の表示・通知を設定します。"), 12)
+        val display = ui.card("表示")
+        ui.add(display, Switch(activity).apply {
+            text = "部屋番号検索を初期表示で開く"
+            setTextColor(ui.text)
+            minimumHeight = ui.dp(48)
+            switchPadding = ui.dp(8)
+            val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
+            trackTintList = ColorStateList(states, intArrayOf(ui.accent, ui.muted))
+            thumbTintList = ColorStateList(states, intArrayOf(ui.onAccent, ui.panel))
+            isChecked = roomSearchOpenByDefault
+            setOnCheckedChangeListener { _, checked ->
+                displayPreferences.edit().putBoolean(roomSearchDefaultKey, checked).apply()
+            }
+        }, 4)
+        ui.add(page, display, 12)
         val monitoring = ui.card("サーバーの監視")
         ui.add(page, monitoring, 12)
         ui.add(monitoring, settingsStatus, 4)

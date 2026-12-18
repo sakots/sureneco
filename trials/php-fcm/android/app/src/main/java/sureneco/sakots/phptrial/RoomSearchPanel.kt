@@ -2,10 +2,12 @@ package sureneco.sakots.phptrial
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.os.Build
 import android.os.Bundle
 import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
+import android.view.Gravity
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
@@ -15,6 +17,7 @@ internal class RoomSearchPanel(
     private val activity: Activity,
     private val ui: TrialWidgets,
     private val session: SelectionSession,
+    openByDefault: Boolean,
     restored: Bundle?,
     private val openPost: (String, Int) -> Unit,
 ) {
@@ -47,7 +50,16 @@ internal class RoomSearchPanel(
     }
     private val search = ui.button("検索", primary = true) { submit() }
     private val results = ui.column()
-    val view = ui.card("部屋番号で元レスを検索").apply {
+    private var expanded = restored?.getBoolean("roomSearch.expanded", openByDefault) ?: openByDefault
+    private val title = ui.button("部屋番号で元レスを検索") {
+        expanded = !expanded
+        if (!expanded) dismissKeyboard()
+        showExpandedState()
+    }.apply {
+        gravity = Gravity.START or Gravity.CENTER_VERTICAL
+        if (Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true
+    }
+    private val content = ui.column().apply {
         ui.add(this, ui.label("現行スレと、最初のレスにリンクがある前スレだけを検索します。", 13f, ui.muted), 4)
         ui.add(this, ui.label("現行スレッド", 13f, bold = true).apply { labelFor = thread.id }, 8)
         ui.add(this, thread, 4)
@@ -56,13 +68,33 @@ internal class RoomSearchPanel(
         ui.add(this, search, 8)
         ui.add(this, results)
     }
+    val view = ui.column().apply {
+        background = ui.shape(ui.panel, 12, ui.border)
+        setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(14))
+        ui.add(this, title)
+        ui.add(this, content)
+    }
 
     init {
+        showExpandedState()
         room.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(text: CharSequence?, start: Int, before: Int, count: Int) = renderResults()
             override fun afterTextChanged(text: Editable?) = Unit
         })
+    }
+
+    private fun showExpandedState() {
+        val label = "部屋番号で元レスを検索"
+        val state = if (expanded) "開いています" else "閉じています"
+        title.text = "$label ${if (expanded) "▾" else "▸"}"
+        if (Build.VERSION.SDK_INT >= 30) {
+            title.contentDescription = label
+            title.stateDescription = state
+        } else {
+            title.contentDescription = "$label、$state"
+        }
+        content.visibility = if (expanded) View.VISIBLE else View.GONE
     }
 
     fun render(snapshot: MonitoringSnapshot?) {
@@ -140,6 +172,7 @@ internal class RoomSearchPanel(
     }
 
     fun saveState(out: Bundle) {
+        out.putBoolean("roomSearch.expanded", expanded)
         out.putString("roomSearch.thread", selected)
         out.putString("roomSearch.room", room.text.toString())
     }
