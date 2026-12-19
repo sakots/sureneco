@@ -1,15 +1,7 @@
 use iced::window::raw_window_handle::RawWindowHandle;
 
 #[cfg(any(target_os = "linux", target_os = "windows"))]
-fn settings_path(path: std::ffi::OsString) -> Result<String, String> {
-    let path = path
-        .into_string()
-        .map_err(|_| "実行ファイルのパスを文字列として扱えません。".to_owned())?;
-    if path.trim() != path {
-        return Err("末尾に空白のある実行ファイルは指定できません。".to_owned());
-    }
-    Ok(path)
-}
+use sureneco::launcher::selected_executable_path;
 
 #[cfg(target_os = "linux")]
 pub(super) fn pick(_handle: RawWindowHandle) -> Result<Option<String>, String> {
@@ -30,7 +22,7 @@ pub(super) fn pick(_handle: RawWindowHandle) -> Result<Option<String>, String> {
         ResponseType::Accept => dialog
             .filename()
             .ok_or_else(|| "ローカルのファイルを選択してください。".to_owned())
-            .and_then(|path| settings_path(path.into_os_string()).map(Some)),
+            .and_then(|path| selected_executable_path(path.into_os_string()).map(Some)),
         ResponseType::Cancel | ResponseType::DeleteEvent => Ok(None),
         response => Err(format!(
             "ファイル選択ダイアログが終了しました: {response:?}"
@@ -58,7 +50,7 @@ pub(super) fn pick(handle: RawWindowHandle) -> Result<Option<String>, String> {
     unsafe { CoUninitialize() };
     result
         .map_err(|error| error.to_string())?
-        .map(settings_path)
+        .map(selected_executable_path)
         .transpose()
 }
 
@@ -107,34 +99,4 @@ fn windows_dialog(
 #[cfg(not(any(target_os = "linux", target_os = "windows")))]
 pub(super) fn pick(_handle: RawWindowHandle) -> Result<Option<String>, String> {
     Err("このOSではファイル選択ダイアログを利用できません。".to_owned())
-}
-
-#[cfg(all(test, any(target_os = "linux", target_os = "windows")))]
-mod tests {
-    use super::settings_path;
-
-    #[test]
-    fn executable_picker_preserves_spaces_and_unicode_in_the_path() {
-        #[cfg(target_os = "linux")]
-        let full_path = "/opt/雀魂 Game/起動";
-        #[cfg(target_os = "windows")]
-        let full_path = r"C:\Program Files\雀魂 Game\起動.exe";
-        assert_eq!(settings_path(full_path.into()).unwrap(), full_path);
-        assert!(settings_path(format!("{full_path}\u{3000}").into()).is_err());
-    }
-
-    #[test]
-    fn executable_picker_rejects_a_path_that_cannot_be_saved_as_unicode() {
-        #[cfg(target_os = "linux")]
-        let path = {
-            use std::os::unix::ffi::OsStringExt;
-            std::ffi::OsString::from_vec(b"/opt/game\xff".to_vec())
-        };
-        #[cfg(target_os = "windows")]
-        let path = {
-            use std::os::windows::ffi::OsStringExt;
-            std::ffi::OsString::from_wide(&[0x0043, 0x003a, 0x005c, 0xd800])
-        };
-        assert!(settings_path(path).is_err());
-    }
 }

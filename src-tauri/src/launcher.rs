@@ -1,11 +1,22 @@
 use serde_json::Value;
 use std::{
+    ffi::OsString,
     process::{Command, Stdio},
     thread,
     time::{Duration, Instant},
 };
 
 const GAME_URL: &str = "https://game.mahjongsoul.com/";
+
+pub fn selected_executable_path(path: OsString) -> Result<String, String> {
+    let path = path
+        .into_string()
+        .map_err(|_| "実行ファイルのパスを文字列として扱えません。".to_owned())?;
+    if path.trim() != path {
+        return Err("末尾に空白のある実行ファイルは指定できません。".to_owned());
+    }
+    Ok(path)
+}
 
 pub fn launch(settings: &Value) -> Result<(), String> {
     let mode = settings["launcher_mode"].as_str().unwrap_or("default");
@@ -81,6 +92,35 @@ fn spawn_application(path: &str, args: Vec<String>) -> Result<(), String> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn selected_executable_path_preserves_spaces_and_unicode() {
+        #[cfg(windows)]
+        let full_path = r"C:\Program Files\雀魂 Game\起動.exe";
+        #[cfg(not(windows))]
+        let full_path = "/opt/雀魂 Game/起動";
+        assert_eq!(
+            selected_executable_path(full_path.into()).unwrap(),
+            full_path
+        );
+        assert!(selected_executable_path(format!("{full_path}\u{3000}").into()).is_err());
+    }
+
+    #[cfg(any(unix, windows))]
+    #[test]
+    fn selected_executable_path_rejects_invalid_unicode() {
+        #[cfg(unix)]
+        let path = {
+            use std::os::unix::ffi::OsStringExt;
+            OsString::from_vec(b"/opt/game\xff".to_vec())
+        };
+        #[cfg(windows)]
+        let path = {
+            use std::os::windows::ffi::OsStringExt;
+            OsString::from_wide(&[0x0043, 0x003a, 0x005c, 0xd800])
+        };
+        assert!(selected_executable_path(path).is_err());
+    }
 
     #[test]
     fn preserves_browser_profile_and_application_arguments() {

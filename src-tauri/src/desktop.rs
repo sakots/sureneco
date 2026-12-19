@@ -374,16 +374,8 @@ async fn choose_launcher_path(window: tauri::WebviewWindow) -> Result<Option<Str
             .set_title("実行ファイルを選択")
             .blocking_pick_file()
             .map(|path| {
-                let path = path
-                    .into_path()
-                    .map_err(|error| error.to_string())?
-                    .into_os_string()
-                    .into_string()
-                    .map_err(|_| "実行ファイルのパスを文字列として扱えません。".to_owned())?;
-                if path.trim() != path {
-                    return Err("末尾に空白のある実行ファイルは指定できません。".to_owned());
-                }
-                Ok(path)
+                let path = path.into_path().map_err(|error| error.to_string())?;
+                crate::launcher::selected_executable_path(path.into_os_string())
             })
             .transpose()
     })
