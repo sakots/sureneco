@@ -1,10 +1,10 @@
 use iced::window::raw_window_handle::RawWindowHandle;
 
 #[cfg(any(target_os = "linux", target_os = "windows"))]
-use sureneco::launcher::selected_executable_path;
+use sureneco::launcher::{executable_start_directory, selected_executable_path};
 
 #[cfg(target_os = "linux")]
-pub(super) fn pick(_handle: RawWindowHandle) -> Result<Option<String>, String> {
+pub(super) fn pick(_handle: RawWindowHandle, current_path: &str) -> Result<Option<String>, String> {
     use gtk::{prelude::*, FileChooserAction, FileChooserNative, ResponseType};
 
     // The tray may be unavailable, so do not rely on it to initialize GTK.
@@ -18,6 +18,9 @@ pub(super) fn pick(_handle: RawWindowHandle) -> Result<Option<String>, String> {
     );
     dialog.set_local_only(true);
     dialog.set_modal(true);
+    if let Some(directory) = executable_start_directory(current_path) {
+        dialog.set_current_folder(directory);
+    }
     match dialog.run() {
         ResponseType::Accept => dialog
             .filename()
@@ -31,7 +34,7 @@ pub(super) fn pick(_handle: RawWindowHandle) -> Result<Option<String>, String> {
 }
 
 #[cfg(target_os = "windows")]
-pub(super) fn pick(handle: RawWindowHandle) -> Result<Option<String>, String> {
+pub(super) fn pick(handle: RawWindowHandle, current_path: &str) -> Result<Option<String>, String> {
     use windows::Win32::{
         Foundation::HWND,
         System::Com::{CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED},
@@ -46,7 +49,7 @@ pub(super) fn pick(handle: RawWindowHandle) -> Result<Option<String>, String> {
     unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) }
         .ok()
         .map_err(|error| error.to_string())?;
-    let result = windows_dialog(owner);
+    let result = windows_dialog(owner, current_path);
     unsafe { CoUninitialize() };
     result
         .map_err(|error| error.to_string())?
@@ -57,16 +60,18 @@ pub(super) fn pick(handle: RawWindowHandle) -> Result<Option<String>, String> {
 #[cfg(target_os = "windows")]
 fn windows_dialog(
     owner: windows::Win32::Foundation::HWND,
+    current_path: &str,
 ) -> windows::core::Result<Option<std::ffi::OsString>> {
     use std::{ffi::OsString, os::windows::ffi::OsStringExt};
     use windows::{
-        core::w,
+        core::{w, HSTRING},
         Win32::{
             Foundation::ERROR_CANCELLED,
             System::Com::{CoCreateInstance, CoTaskMemFree, CLSCTX_INPROC_SERVER},
             UI::Shell::{
-                FileOpenDialog, IFileOpenDialog, FOS_FILEMUSTEXIST, FOS_FORCEFILESYSTEM,
-                FOS_NOCHANGEDIR, FOS_PATHMUSTEXIST, SIGDN_FILESYSPATH,
+                FileOpenDialog, IFileOpenDialog, IShellItem, SHCreateItemFromParsingName,
+                FOS_FILEMUSTEXIST, FOS_FORCEFILESYSTEM, FOS_NOCHANGEDIR, FOS_PATHMUSTEXIST,
+                SIGDN_FILESYSPATH,
             },
         },
     };
@@ -84,6 +89,12 @@ fn windows_dialog(
                 | FOS_PATHMUSTEXIST
                 | FOS_NOCHANGEDIR,
         )?;
+        if let Some(directory) = executable_start_directory(current_path) {
+            let directory = HSTRING::from(directory.as_os_str());
+            if let Ok(folder) = SHCreateItemFromParsingName::<_, _, IShellItem>(&directory, None) {
+                let _ = dialog.SetFolder(&folder);
+            }
+        }
         match dialog.Show(Some(owner)) {
             Ok(()) => {}
             Err(error) if error.code() == ERROR_CANCELLED.to_hresult() => return Ok(None),
@@ -97,6 +108,9 @@ fn windows_dialog(
 }
 
 #[cfg(not(any(target_os = "linux", target_os = "windows")))]
-pub(super) fn pick(_handle: RawWindowHandle) -> Result<Option<String>, String> {
+pub(super) fn pick(
+    _handle: RawWindowHandle,
+    _current_path: &str,
+) -> Result<Option<String>, String> {
     Err("このOSではファイル選択ダイアログを利用できません。".to_owned())
 }

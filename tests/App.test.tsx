@@ -166,6 +166,7 @@ it.each(["application", "browser"])(
     expect(api.saveSettings).not.toHaveBeenCalled();
     await user.click(picker);
     expect(input.value).toBe("/opt/Mahjong Soul/app");
+    expect(api.chooseLauncherPath).toHaveBeenLastCalledWith(input.value);
     await user.click(screen.getByRole("button", { name: "設定を保存" }));
     expect(api.saveSettings).toHaveBeenCalledWith(
       expect.objectContaining({

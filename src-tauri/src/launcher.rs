@@ -8,6 +8,14 @@ use std::{
 
 const GAME_URL: &str = "https://game.mahjongsoul.com/";
 
+pub fn executable_start_directory(path: &str) -> Option<&std::path::Path> {
+    let path = std::path::Path::new(path.trim());
+    path.is_absolute()
+        .then(|| path.parent())
+        .flatten()
+        .filter(|parent| parent.is_dir())
+}
+
 pub fn selected_executable_path(path: OsString) -> Result<String, String> {
     let path = path
         .into_string()
@@ -92,6 +100,23 @@ fn spawn_application(path: &str, args: Vec<String>) -> Result<(), String> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn picker_starts_in_existing_parent_even_if_file_is_missing() {
+        let dir = tempfile::tempdir().unwrap();
+        let missing = dir.path().join("雀魂 Game");
+        assert_eq!(
+            executable_start_directory(missing.to_str().unwrap()),
+            Some(dir.path())
+        );
+        let absent_parent = missing.join("game");
+        assert_eq!(
+            executable_start_directory(absent_parent.to_str().unwrap()),
+            None
+        );
+        assert_eq!(executable_start_directory(""), None);
+        assert_eq!(executable_start_directory("relative/game"), None);
+    }
 
     #[test]
     fn selected_executable_path_preserves_spaces_and_unicode() {

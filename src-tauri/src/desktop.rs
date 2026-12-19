@@ -364,14 +364,21 @@ fn autostart_set(enabled: bool) -> Result<bool, String> {
 }
 
 #[tauri::command]
-async fn choose_launcher_path(window: tauri::WebviewWindow) -> Result<Option<String>, String> {
+async fn choose_launcher_path(
+    window: tauri::WebviewWindow,
+    current_path: String,
+) -> Result<Option<String>, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        window
+        let mut dialog = window
             .app_handle()
             .dialog()
             .file()
             .set_parent(&window)
-            .set_title("実行ファイルを選択")
+            .set_title("実行ファイルを選択");
+        if let Some(directory) = crate::launcher::executable_start_directory(&current_path) {
+            dialog = dialog.set_directory(directory);
+        }
+        dialog
             .blocking_pick_file()
             .map(|path| {
                 let path = path.into_path().map_err(|error| error.to_string())?;

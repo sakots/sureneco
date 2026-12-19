@@ -62,7 +62,8 @@ export const api: Api = {
   getDefaultConfigDirectory: () =>
     mobile ? Promise.resolve("") : request<string>("default_config_directory"),
   chooseConfigDirectory: () => invoke<string | null>("choose_config_directory"),
-  chooseLauncherPath: () => invoke<string | null>("choose_launcher_path"),
+  chooseLauncherPath: (currentPath) =>
+    invoke<string | null>("choose_launcher_path", { currentPath }),
   changeConfigDirectory: (path) =>
     request<string>("set_config_directory", { path }),
   openThread: (id, post) => request("open_thread", { id, post }),

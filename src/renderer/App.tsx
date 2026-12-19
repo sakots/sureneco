@@ -858,7 +858,7 @@ function SettingsForm({
                   setChoosingLauncher(true);
                   setError("");
                   try {
-                    const path = await chooseLauncherPath();
+                    const path = await chooseLauncherPath(draft.launcher_path);
                     if (path !== null)
                       setDraft((current) => ({
                         ...current,

@@ -398,6 +398,13 @@ impl Form {
         self.defaults_pending || self.fields.iter().any(|draft| draft.dirty)
     }
 
+    pub(super) fn launcher_path(&self) -> &str {
+        self.fields
+            .iter()
+            .find(|draft| draft.field == Field::LauncherPath)
+            .map_or("", |draft| draft.text.as_str())
+    }
+
     pub(super) fn uses_launcher_path(&self) -> bool {
         self.fields
             .iter()

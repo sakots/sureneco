@@ -816,8 +816,9 @@ impl App {
                     && self.settings.uses_launcher_path() =>
             {
                 if let Some(id) = self.window_id {
-                    return iced::window::run_with_handle(id, |handle| {
-                        executable_picker::pick(handle.as_raw())
+                    let path = self.settings.launcher_path().to_owned();
+                    return iced::window::run_with_handle(id, move |handle| {
+                        executable_picker::pick(handle.as_raw(), &path)
                     })
                     .map(Message::ExecutablePicked);
                 }
