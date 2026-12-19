@@ -1,6 +1,6 @@
 [package]
 name = "sureneco-iced"
-version = "1.0.2"
+version = "1.0.3"
 edition = "2021"
 publish = false
 description = "Isolated Iced UI comparison prototype for sureneco"

@@ -1,6 +1,6 @@
 [package]
 name = "sureneco"
-version = "1.0.2"
+version = "1.0.3"
 edition = "2021"
 description = "5ch雀魂スレッドの友人戦募集通知"
 license = "MIT"
